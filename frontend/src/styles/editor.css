@@ -1,0 +1,299 @@
+/* The Markdown editor with live preview. */
+
+.md-field {
+  border: 1px solid var(--border-strong);
+  border-radius: var(--radius-sm);
+  background: var(--surface);
+  transition: border-color 0.12s, box-shadow 0.12s;
+}
+
+.md-field:focus-within {
+  border-color: var(--accent);
+  box-shadow: 0 0 0 3px var(--accent-soft);
+}
+
+.md-field.is-drop-target {
+  border-color: var(--accent);
+  border-style: dashed;
+  background: var(--accent-soft);
+}
+
+.md-field .cm-editor {
+  font-family: var(--content);
+  font-size: 17px;
+  line-height: 1.55;
+  color: var(--text);
+  background: transparent;
+}
+
+.md-field .cm-editor.cm-focused {
+  outline: none;
+}
+
+.md-field .cm-scroller {
+  font-family: inherit;
+  line-height: inherit;
+}
+
+.md-field .cm-content {
+  padding: 8px 10px;
+  min-height: 42px;
+  caret-color: var(--accent);
+}
+
+.md-field .cm-line {
+  padding: 0;
+}
+
+.md-field .cm-placeholder {
+  color: var(--text-3);
+  font-family: var(--ui);
+  font-size: 14px;
+}
+
+.md-field .cm-cursor {
+  border-left: 2px solid var(--accent);
+}
+
+.md-field .cm-selectionBackground,
+.md-field .cm-editor.cm-focused .cm-selectionBackground,
+.md-field .cm-content ::selection {
+  background: var(--selection) !important;
+}
+
+.md-field .cm-h1,
+.md-field .cm-h2 {
+  font-weight: 600;
+}
+
+/* Maths */
+.cm-math {
+  cursor: text;
+  border-radius: 3px;
+}
+
+.cm-math:hover {
+  background: var(--sunken);
+}
+
+.cm-math-display {
+  display: block;
+  text-align: center;
+  padding: 2px 0;
+}
+
+.cm-math-display .katex-display {
+  margin: 0.2em 0;
+}
+
+.cm-math-empty {
+  color: var(--text-3);
+}
+
+.cm-math-src {
+  font-family: var(--mono);
+  font-size: 0.82em;
+  color: var(--accent);
+  background: var(--accent-soft);
+  border-radius: 3px;
+}
+
+.cm-math-delim {
+  color: var(--text-3);
+}
+
+.cm-tooltip {
+  border: none !important;
+  background: transparent !important;
+}
+
+.cm-math-preview {
+  margin-top: 6px;
+  padding: 8px 12px;
+  max-width: min(560px, 90vw);
+  overflow-x: auto;
+  background: var(--surface) !important;
+  border: 1px solid var(--border) !important;
+  border-radius: var(--radius);
+  box-shadow: var(--shadow-lg);
+  font-size: 18px;
+  animation: pop 0.1s var(--ease);
+}
+
+.cm-math-preview.has-error .cm-math-preview-body {
+  opacity: 0.4;
+}
+
+.cm-math-preview-status {
+  margin-top: 4px;
+  font-family: var(--ui);
+  font-size: 11px;
+  color: var(--danger);
+  max-width: 480px;
+}
+
+.cm-math-preview-status:empty {
+  display: none;
+}
+
+/* Clozes */
+.cm-cloze {
+  background: var(--accent-soft);
+  border-bottom: 1.5px solid var(--accent);
+  border-radius: 2px;
+}
+
+.cm-cloze-syntax {
+  font-family: var(--mono);
+  font-size: 0.78em;
+  color: var(--text-3);
+}
+
+.cm-cloze-badge {
+  display: inline-grid;
+  place-items: center;
+  min-width: 16px;
+  height: 16px;
+  margin-right: 2px;
+  padding: 0 3px;
+  border-radius: 4px;
+  background: var(--accent);
+  color: var(--accent-text);
+  font-family: var(--ui);
+  font-size: 10px;
+  font-weight: 700;
+  vertical-align: 2px;
+}
+
+.cm-cloze-hint {
+  margin-left: 4px;
+  font-family: var(--ui);
+  font-size: 12px;
+  color: var(--text-3);
+}
+
+.cm-cloze-hint::before {
+  content: "hint: ";
+}
+
+/* Lists, quotes, links */
+.cm-bullet {
+  color: var(--text-3);
+  padding-right: 2px;
+}
+
+.cm-quote-line {
+  border-left: 3px solid var(--border-strong);
+  padding-left: 10px !important;
+}
+
+.cm-link-text {
+  color: var(--accent);
+}
+
+/* Images */
+.cm-image {
+  position: relative;
+  display: inline-block;
+  max-width: 100%;
+  margin: 4px 0;
+  line-height: 0;
+  vertical-align: top;
+}
+
+.cm-image img {
+  display: block;
+  max-width: 100%;
+  max-height: 22rem;
+  border-radius: 4px;
+  box-shadow: 0 0 0 1px var(--border);
+  cursor: text;
+}
+
+.cm-image img[style*="width"] {
+  max-height: none;
+}
+
+.cm-image.is-missing img {
+  min-width: 80px;
+  min-height: 40px;
+  outline: 1px dashed var(--danger);
+}
+
+.cm-image-handle {
+  position: absolute;
+  right: -5px;
+  bottom: -5px;
+  width: 12px;
+  height: 12px;
+  border-radius: 3px;
+  background: var(--surface);
+  border: 2px solid var(--accent);
+  cursor: nwse-resize;
+  opacity: 0;
+  transition: opacity 0.12s;
+  touch-action: none;
+}
+
+.cm-image:hover .cm-image-handle,
+.cm-image.is-resizing .cm-image-handle {
+  opacity: 1;
+}
+
+.cm-image-size {
+  position: absolute;
+  right: 6px;
+  bottom: 6px;
+  padding: 3px 5px;
+  border-radius: 4px;
+  background: rgba(0, 0, 0, 0.75);
+  color: #fff;
+  font-family: var(--ui);
+  font-size: 11px;
+  line-height: 1;
+  opacity: 0;
+}
+
+.cm-image.is-resizing .cm-image-size {
+  opacity: 1;
+}
+
+.cm-image-src {
+  font-family: var(--mono);
+  font-size: 0.78em;
+  color: var(--text-3);
+}
+
+/* Source above its preview */
+.note-field-body.split {
+  display: flex;
+  flex-direction: column;
+  gap: 4px;
+}
+
+.note-field-body.split .md-field .cm-editor {
+  font-size: 15px;
+}
+
+.field-preview {
+  min-width: 0;
+  min-height: 42px;
+  padding: 8px 10px;
+  border: 1px solid var(--border);
+  border-radius: var(--radius-sm);
+  background: var(--bg);
+  font-family: var(--content);
+  font-size: 17px;
+  line-height: 1.55;
+  overflow-x: auto;
+}
+
+.field-preview .math-block {
+  text-align: center;
+}
+
+.field-preview-empty {
+  color: var(--text-3);
+  font-family: var(--ui);
+  font-size: 13px;
+}
