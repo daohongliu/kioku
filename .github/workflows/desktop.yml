@@ -93,7 +93,13 @@ jobs:
           APPLE_ID: ${{ secrets.APPLE_ID }}
           APPLE_APP_SPECIFIC_PASSWORD: ${{ secrets.APPLE_APP_SPECIFIC_PASSWORD }}
           APPLE_TEAM_ID: ${{ secrets.APPLE_TEAM_ID }}
-        run: npx electron-builder --config electron-builder.config.cjs --mac --${{ matrix.arch }} --publish never
+        run: |
+          # A secret that is not set arrives empty, and electron-builder
+          # would take an empty CSC_LINK for the path of a certificate.
+          for name in CSC_LINK CSC_KEY_PASSWORD APPLE_ID APPLE_APP_SPECIFIC_PASSWORD APPLE_TEAM_ID; do
+            [ -n "${!name}" ] || unset "$name"
+          done
+          npx electron-builder --config electron-builder.config.cjs --mac --${{ matrix.arch }} --publish never
 
       - name: Open the packaged app
         working-directory: desktop
