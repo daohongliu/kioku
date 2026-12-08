@@ -105,12 +105,20 @@ jobs:
         working-directory: desktop
         run: npm run test:packaged
 
+      # The disk image and the zip as artifacts of their own, so that the
+      # disk image can be downloaded alone. Both are compressed already.
       - uses: actions/upload-artifact@v6
         with:
-          name: kioku-mac-${{ matrix.arch }}
-          path: |
-            desktop/release/*.dmg
-            desktop/release/*.zip
+          name: kioku-mac-${{ matrix.arch }}-dmg
+          path: desktop/release/*.dmg
+          compression-level: 0
+          if-no-files-found: error
+
+      - uses: actions/upload-artifact@v6
+        with:
+          name: kioku-mac-${{ matrix.arch }}-zip
+          path: desktop/release/*.zip
+          compression-level: 0
           if-no-files-found: error
 
       - uses: actions/upload-artifact@v6
