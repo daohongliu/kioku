@@ -18,6 +18,7 @@ import sys
 import threading
 import time
 import zipfile
+from contextlib import closing
 from pathlib import Path
 from typing import Any
 
@@ -206,11 +207,13 @@ CONTENT_TABLES = {
 def snapshot(source: Collection | Path, tables=CONTENT_TABLES) -> dict[str, list]:
     """Table contents, sorted, for comparing two collections."""
     if isinstance(source, Collection):
-        rows = lambda sql: source.db.all(sql)  # noqa: E731
-    else:
-        db = sqlite3.connect(source)
+        return _snapshot(source.db.all, tables)
+    with closing(sqlite3.connect(source)) as db:
         db.create_collation("unicase", lambda a, b: (a.lower() > b.lower()) - (a.lower() < b.lower()))
-        rows = lambda sql: db.execute(sql).fetchall()  # noqa: E731
+        return _snapshot(lambda sql: db.execute(sql).fetchall(), tables)
+
+
+def _snapshot(rows, tables) -> dict[str, list]:
     out = {name: sorted(tuple(bytes(v) if isinstance(v, memoryview) else v for v in r) for r in rows(sql)) for name, sql in tables.items()}
     out["tags"] = sorted(t.lower() for (t,) in rows("select tag from tags"))
     return out

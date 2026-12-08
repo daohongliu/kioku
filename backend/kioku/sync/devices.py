@@ -20,7 +20,7 @@ import threading
 import time
 from pathlib import Path
 
-from ..auth import Failures, check_password
+from ..auth import Failures, check_password, open_db
 
 # Refresh a device's "last synced" time at most this often.
 TOUCH_EVERY = 60
@@ -35,7 +35,7 @@ class Devices:
         self.path = path
         self.lock = threading.Lock()
         self.failures = Failures()
-        with self._db() as db:
+        with open_db(self.path) as db:
             db.execute(
                 """create table if not exists devices (
                     key_hash text primary key,
@@ -46,11 +46,6 @@ class Devices:
                     last_used integer not null
                 )"""
             )
-
-    def _db(self) -> sqlite3.Connection:
-        db = sqlite3.connect(self.path, timeout=10)
-        db.row_factory = sqlite3.Row
-        return db
 
     def sign_in(self, name: str, password: str, password_hash: str, client: str) -> str | None:
         """A new host key if the password is right; None otherwise.
@@ -63,7 +58,7 @@ class Devices:
             return None
         key = secrets.token_hex(20)
         now = int(time.time())
-        with self.lock, self._db() as db:
+        with self.lock, open_db(self.path) as db:
             db.execute(
                 "insert into devices values (?, ?, ?, ?, ?, ?)",
                 (_digest(key), secrets.token_hex(6), name.strip()[:100], client[:200], now, now),
@@ -76,21 +71,21 @@ class Devices:
     def find(self, key: str) -> sqlite3.Row | None:
         if not key:
             return None
-        with self.lock, self._db() as db:
+        with self.lock, open_db(self.path) as db:
             return db.execute("select * from devices where key_hash = ?", (_digest(key),)).fetchone()
 
     def touch(self, row: sqlite3.Row, client: str) -> None:
         now = int(time.time())
         if now - row["last_used"] < TOUCH_EVERY and client[:200] == row["client"]:
             return
-        with self.lock, self._db() as db:
+        with self.lock, open_db(self.path) as db:
             db.execute(
                 "update devices set last_used = ?, client = ? where key_hash = ?",
                 (now, client[:200] or row["client"], row["key_hash"]),
             )
 
     def all(self) -> list[dict]:
-        with self.lock, self._db() as db:
+        with self.lock, open_db(self.path) as db:
             rows = db.execute("select * from devices order by last_used desc").fetchall()
         return [
             {
@@ -104,7 +99,7 @@ class Devices:
         ]
 
     def remove(self, device_id: str) -> bool:
-        with self.lock, self._db() as db:
+        with self.lock, open_db(self.path) as db:
             return db.execute("delete from devices where id = ?", (device_id,)).rowcount > 0
 
 
