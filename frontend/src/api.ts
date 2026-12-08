@@ -285,6 +285,46 @@ export interface DeckOptions {
   fsrs?: boolean;
 }
 
+/** On a server: whether devices may sync with it. */
+export interface ServerSyncStatus {
+  mode: "server";
+  /** Changes whenever a sync changed the collection. */
+  rev: number;
+  enabled: boolean;
+  hub: boolean;
+}
+
+/** In the desktop app: how this computer's collection stands with its server. */
+export interface DeviceSyncStatus {
+  mode: "device";
+  rev: number;
+  signedIn: boolean;
+  server: string | null;
+  device: string;
+  auto: boolean;
+  state: "idle" | "syncing" | "offline" | "error" | "conflict" | "signedOut";
+  /** While syncing: exchanging changes, or copying a whole collection one way. */
+  phase: "changes" | "download" | "upload" | null;
+  error: string | null;
+  conflict: { upload: boolean; download: boolean; localEmpty: boolean; serverEmpty: boolean } | null;
+  pending: "changes" | "full" | null;
+  lastSync: number | null;
+  retryAt: number | null;
+  media: { active: boolean; progress: { checked: string; added: string; removed: string } | null; error: string | null };
+  backups: string;
+  progress?: { transferred?: number; total?: number; stage?: string } | null;
+}
+
+export type SyncStatus = ServerSyncStatus | DeviceSyncStatus;
+
+export interface SyncDevice {
+  id: string;
+  name: string;
+  client: string;
+  created: number;
+  lastUsed: number;
+}
+
 export type BulkAction =
   | "suspend"
   | "unsuspend"
@@ -361,6 +401,16 @@ export const api = {
 
   settings: () => get<Settings>("/api/settings"),
   saveSettings: (s: Partial<Settings>) => put<Settings>("/api/settings", s),
+
+  syncStatus: () => get<SyncStatus>("/api/sync/status"),
+  syncNow: (reason = "manual", wait = 0) => post<DeviceSyncStatus>("/api/sync/now", { reason, wait }),
+  syncSignIn: (server: string, password: string) => post<DeviceSyncStatus>("/api/sync/login", { server, password }),
+  syncSignOut: () => post<DeviceSyncStatus>("/api/sync/logout"),
+  syncResolve: (keep: "server" | "local") => post<DeviceSyncStatus>("/api/sync/resolve", { keep }),
+  syncCancel: () => post<DeviceSyncStatus>("/api/sync/cancel"),
+  syncSettings: (auto: boolean) => put<DeviceSyncStatus>("/api/sync/settings", { auto }),
+  syncDevices: () => get<{ enabled: boolean; hub?: boolean; devices: SyncDevice[] }>("/api/sync/devices"),
+  removeSyncDevice: (id: string) => del<{ ok: boolean }>(`/api/sync/devices/${id}`),
 
   uploadMedia: (file: File) => {
     const fd = new FormData();

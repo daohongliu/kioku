@@ -1,8 +1,12 @@
 import { useEffect, useState } from "react";
 import { api, AuthStatus, signOut } from "../api";
+import { Folder } from "../components/Icons";
+import { DevicesSection, SyncSection } from "../components/SyncSettings";
+import { desktop, isMacApp } from "../lib/desktop";
 import { EditorMode, setEditorMode, useEditorMode } from "../lib/editorMode";
 import { renderTex, setPreamble } from "../lib/math";
 import { settings as settingsStore } from "../lib/store";
+import { useSyncStatus } from "../lib/sync";
 import { setTheme, Theme, useTheme } from "../lib/theme";
 import { toast } from "../lib/toast";
 
@@ -16,10 +20,17 @@ export function SettingsPage() {
   const [sample, setSample] = useState(SAMPLE);
   const [err, setErr] = useState<string | null>(null);
   const [auth, setAuth] = useState<AuthStatus | null>(null);
+  const syncStatus = useSyncStatus();
 
   useEffect(() => {
     api.authStatus().then(setAuth, () => {});
   }, []);
+
+  // Links such as /settings#sync scroll to their section once it is there.
+  const hasSync = syncStatus !== null;
+  useEffect(() => {
+    if (hasSync && location.hash) document.getElementById(location.hash.slice(1))?.scrollIntoView({ block: "start" });
+  }, [hasSync]);
 
   const signOutOthers = async () => {
     const r = await api.signOutOthers();
@@ -27,9 +38,11 @@ export function SettingsPage() {
     setAuth(await api.authStatus());
   };
 
+  // Only when the saved macros change (a sync refreshes the settings too).
   useEffect(() => {
     if (s) setPre(s.preamble);
-  }, [s]);
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, [s?.preamble]);
 
   useEffect(() => {
     setErr(setPreamble(preamble));
@@ -55,6 +68,8 @@ export function SettingsPage() {
       <div className="page-head">
         <h1>Settings</h1>
       </div>
+
+      <SyncSection />
 
       <section className="panel settings-section">
         <h2>Appearance</h2>
@@ -130,6 +145,8 @@ export function SettingsPage() {
         </section>
       )}
 
+      <DevicesSection />
+
       <section className="panel settings-section">
         <h2>Data</h2>
         <p>
@@ -138,7 +155,21 @@ export function SettingsPage() {
         <p>
           Images: <code>{s?.mediaPath}</code>
         </p>
-        <p className="muted">Back up this folder to back up everything. The scheduler is {s?.fsrs ? "FSRS" : "SM-2"}.</p>
+        {syncStatus?.mode === "device" ? (
+          <p className="muted">
+            Kioku backs up the collection every half hour while it changes, and before a sync replaces it, to <code>{syncStatus.backups}</code>.
+            The scheduler is {s?.fsrs ? "FSRS" : "SM-2"}.
+          </p>
+        ) : (
+          <p className="muted">Back up this folder to back up everything. The scheduler is {s?.fsrs ? "FSRS" : "SM-2"}.</p>
+        )}
+        {desktop && s && (
+          <div className="settings-actions">
+            <button className="btn btn-sm" onClick={() => desktop!.showItemInFolder(s.collectionPath)}>
+              <Folder /> {isMacApp ? "Show in Finder" : "Show in folder"}
+            </button>
+          </div>
+        )}
       </section>
     </div>
   );
