@@ -43,7 +43,9 @@ after(async () => {
 });
 
 test("a new collection invites you to sign in", async () => {
-  await win.getByRole("heading", { name: "Bring your collection to this computer" }).waitFor();
+  // On a Mac the app speaks of "this Mac".
+  const here = process.platform === "darwin" ? "this Mac" : "this computer";
+  await win.getByRole("heading", { name: `Bring your collection to ${here}` }).waitFor();
   const sync = win.locator(".sync-btn");
   assert.equal(await sync.getAttribute("aria-label"), "Not syncing. Sync options");
 });
