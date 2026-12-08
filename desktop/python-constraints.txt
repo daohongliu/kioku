@@ -2,11 +2,12 @@
 # app (scripts/bundle-python.mjs installs ../backend with these). They
 # make the app's build repeatable; when backend/pyproject.toml changes,
 # update them from a fresh `pip install ./backend` and run the tests.
+# bcrypt stays at 5.0.0, the last release with wheels for Intel Macs.
 anki==26.09.5
 annotated-doc==0.0.7
 annotated-types==0.8.0
 anyio==4.16.0
-bcrypt==5.1.0
+bcrypt==5.0.0
 certifi==2026.11.20
 charset-normalizer==3.5.3
 click==8.5.1
