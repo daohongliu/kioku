@@ -105,6 +105,18 @@ jobs:
         working-directory: desktop
         run: npm run test:packaged
 
+      # Temporary: the pictures as text in the log, for a reviewer who can read logs but not download artifacts.
+      - name: Print the pictures
+        if: always()
+        working-directory: desktop/release
+        run: |
+          for f in screenshots/*.png; do
+            [ -f "$f" ] || continue
+            echo "BEGIN $f"
+            base64 -i "$f" | fold -w 2000
+            echo "END $f"
+          done
+
       - uses: actions/upload-artifact@v6
         with:
           name: kioku-mac-${{ matrix.arch }}
