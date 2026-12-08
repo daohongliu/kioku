@@ -72,6 +72,14 @@ def password_hash_from_env() -> str:
     return (os.environ.get("KIOKU_PASSWORD_HASH") or os.environ.get("KIOKU_MCP_PASSWORD_HASH") or "").strip()
 
 
+def hash_password(password: str) -> str:
+    """A hash of ``password`` in the scrypt format (``python -m kioku hash-password`` prints one)."""
+    salt = secrets.token_bytes(16)
+    n, r, p = 2**15, 8, 1
+    dk = hashlib.scrypt(password.encode(), salt=salt, n=n, r=r, p=p, maxmem=64 * 1024 * 1024)
+    return f"scrypt${n}${r}${p}${salt.hex()}${dk.hex()}"
+
+
 def check_password(password: str, stored: str) -> bool:
     if not password or not stored:
         return False

@@ -3,7 +3,8 @@
 `--mcp-port` also starts the MCP server (needs `pip install -e "backend[mcp]"`).
 It gets its own port so that it can be put on the internet without Kioku's
 own API: requests to that port only reach the MCP endpoints and its sign-in.
-`python -m kioku hash-password` makes the password hash it needs.
+`python -m kioku hash-password` makes a password hash: for KIOKU_PASSWORD_HASH
+(the web app, and devices that sync) or KIOKU_MCP_PASSWORD_HASH (the MCP sign-in).
 `python -m kioku desktop` is the desktop app's backend (see kioku.desktop).
 """
 
@@ -85,10 +86,7 @@ class _QuietServer(uvicorn.Server):
 
 
 def hash_password() -> None:
-    try:
-        from .mcp_server.oauth import hash_password as make_hash
-    except ImportError as exc:
-        sys.exit(f"The MCP server needs extra packages: pip install -e \"backend[mcp]\" ({exc})")
+    from .auth import hash_password as make_hash
 
     if sys.stdin.isatty():
         pw = getpass.getpass("New password: ")
