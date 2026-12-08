@@ -9,15 +9,19 @@ from fastapi.staticfiles import StaticFiles
 
 from . import auth
 from .routes import ahead, browse, decks, files, notes, review, stats
-from .store import get_store, set_store
+from .store import CollectionBusy, get_store, set_store
+from .sync import routes as sync_routes
 
 STATIC = Path(__file__).parent / "static"
 
 
 @asynccontextmanager
-async def lifespan(_app: FastAPI):
+async def lifespan(app: FastAPI):
     get_store()
     yield
+    server = getattr(app.state, "sync_server", None)
+    if server is not None:
+        server.close()
     store = get_store()
     store.close()
     set_store(None)
@@ -28,9 +32,16 @@ def create_app() -> FastAPI:
     for module in (decks, review, ahead, browse, notes, stats, files):
         app.include_router(module.router)
 
+    # Anki's sync protocol, so that devices can keep their own copy.
+    sync_routes.install(app)
+
     # Sign-in: the login page, session cookies, and a gate in front of
     # everything else. Off when no password hash is configured.
     auth.install(app)
+
+    @app.exception_handler(CollectionBusy)
+    async def busy(_request: Request, exc: CollectionBusy):
+        return JSONResponse({"detail": str(exc)}, status_code=503)
 
     @app.exception_handler(Exception)
     async def unexpected(_request: Request, exc: Exception):  # pragma: no cover

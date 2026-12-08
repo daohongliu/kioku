@@ -61,6 +61,8 @@ PUBLIC_PATHS = {
     "/favicon.ico",
 }
 LOCAL_HOSTS = {"127.0.0.1", "::1", "localhost"}
+# Anki's sync protocol authenticates each device with its own key.
+SYNC_PREFIXES = ("/sync/", "/msync/")
 
 
 # ------------------------------------------------------------------ passwords
@@ -292,7 +294,7 @@ def install(app: FastAPI, sessions_path: Path | None = None) -> None:
     @app.middleware("http")
     async def require_sign_in(request: Request, call_next):
         path = request.url.path
-        if path in PUBLIC_PATHS or _is_local(request):
+        if path in PUBLIC_PATHS or path.startswith(SYNC_PREFIXES) or _is_local(request):
             return await call_next(request)
         token = request.cookies.get(COOKIE)
         row = sessions().get(token)
