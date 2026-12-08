@@ -33,6 +33,11 @@ module.exports = {
     entitlements: "build/entitlements.mac.plist",
     entitlementsInherit: "build/entitlements.mac.plist",
     notarize: signed && Boolean(process.env.APPLE_TEAM_ID),
+    // In the bundled Python only the interpreter and the libraries are code.
+    // The signer would otherwise sign every file it takes for binary (some
+    // 1,400 compiled modules, fonts and images) one by one; the app's own
+    // signature covers them as resources.
+    signIgnore: ["/Contents/Resources/python/(?!bin/)(?!.*\\.(so|dylib)$)"],
   },
   dmg: {
     title: "Kioku ${version}",

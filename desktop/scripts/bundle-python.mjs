@@ -136,6 +136,10 @@ function assemble(staging) {
   // 4. What the app never uses goes, the packages' command-line scripts among it
   // (their first lines name the Python in this staging folder).
   for (const part of UNUSED) rmSync(path.join(root, part), { recursive: true, force: true });
+  // The interpreter's build settings (config-3.13-darwin and the like), for compiling C extensions.
+  for (const name of readdirSync(lib)) {
+    if (name.startsWith("config-3.13")) rmSync(path.join(lib, name), { recursive: true, force: true });
+  }
   const bin = path.join(root, "bin");
   if (existsSync(bin)) {
     for (const name of readdirSync(bin)) if (!/^python3?(\.\d+)?$/.test(name)) rmSync(path.join(bin, name));
