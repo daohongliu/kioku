@@ -13,6 +13,7 @@
     "frontend": "npm --prefix ../frontend run build",
     "bundle-python": "node scripts/bundle-python.mjs",
     "test": "npm run build && node --test \"test/*.test.mjs\"",
+    "test:packaged": "node test/packaged.mjs",
     "dist": "npm run build && electron-builder --config electron-builder.config.cjs"
   },
   "devDependencies": {

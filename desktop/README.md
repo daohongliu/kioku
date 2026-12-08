@@ -57,6 +57,7 @@ python-constraints.txt        the versions of that Python's packages
 electron-builder.config.cjs   packaging and signing
 build/                        the icon, and the entitlements for a Developer ID build
 test/app.test.mjs             end-to-end tests
+test/packaged.mjs             a check of the packaged app, with pictures of its window
 ```
 
 ## Building and testing
@@ -70,6 +71,7 @@ npm start                  # the app, with the backend running on ../.venv
 npm test                   # end-to-end tests: a real Kioku server, and the app driven through its window
 npm run bundle-python      # python/mac-arm64 (or mac-x64): CPython 3.13 with the backend installed
 npm run dist               # release/: the app as a disk image and a zip
+npm run test:packaged      # opens the packaged app, and saves pictures of its window in release/screenshots
 ```
 
 `bundle-python` downloads a standalone CPython from

@@ -26,7 +26,7 @@ module.exports = {
     category: "public.app-category.education",
     target: ["dmg", "zip"],
     icon: "build/icon.png",
-    minimumSystemVersion: "11.0",
+    minimumSystemVersion: "13.0",
     darkModeSupport: true,
     identity: signed ? undefined : "-",
     hardenedRuntime: signed,

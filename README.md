@@ -148,10 +148,17 @@ quits, every ten minutes, and whenever you press Y. If both copies have
 changed in a way that can't be merged (a note type gained a field on each,
 say), the app asks which copy to keep, and backs up the one on the Mac before
 replacing it. You can also start a collection in the app and sign in later.
+It needs macOS 13 (Ventura) or later, on Apple silicon or Intel.
 
 ### Building it
 
-The app is built on a Mac, after the frontend:
+The *Desktop app* workflow (`.github/workflows/desktop.yml`) builds the app
+on GitHub's Mac runners whenever a push changes it, for Apple silicon and
+for Intel, and tests each build. The disk images are at the bottom of each
+run's page, under *Artifacts*; pushing a version tag such as `v0.2.0` also
+drafts a release with them.
+
+To build it on a Mac of your own, build the frontend first:
 
 ```sh
 cd frontend && npm install && npm run build && cd ..
@@ -163,10 +170,8 @@ npm run dist               # release/Kioku-0.1.0-mac-arm64.dmg, or -x64 on Intel
 ```
 
 `npm start` runs the app from source, with the backend in `.venv`, and
-`npm test` runs its end-to-end tests against a temporary server. The
-*Desktop app* workflow (`.github/workflows/desktop.yml`) builds both Mac
-versions; pushing a version tag such as `v0.2.0` also drafts a release with
-them. [desktop/README.md](desktop/README.md) explains how the app works.
+`npm test` runs its end-to-end tests against a temporary server.
+[desktop/README.md](desktop/README.md) explains how the app works.
 
 ### Opening it the first time
 

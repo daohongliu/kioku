@@ -1,9 +1,12 @@
 # Builds the desktop app for Macs with Apple silicon and with Intel chips,
-# and runs its end-to-end tests on each. It runs when a version tag (v0.2.0)
-# is pushed, which gives the app that version and drafts a GitHub release
-# with the disk images, and whenever it is started by hand from the Actions
-# tab. (Mac runners cost ten times as much as Linux ones, so it does not run
-# on every push.)
+# runs its end-to-end tests on each, and opens the packaged app to check
+# that it starts on its own Python, keeping pictures of its window. Each
+# run keeps the disk images, which can be downloaded from the run's page.
+#
+# It runs on pushes that change the app (desktop/, frontend/, backend/ or
+# this file), and when started by hand from the Actions tab. A version tag
+# (v0.2.0) gives the app that version and also drafts a GitHub release with
+# the disk images.
 #
 # Without the optional secrets below the app is signed ad hoc; see
 # desktop/README.md for opening such an app. With them it is signed with
@@ -16,8 +19,19 @@ name: Desktop app
 
 on:
   push:
+    branches: ["**"]
     tags: ["v*"]
+    paths:
+      - "desktop/**"
+      - "frontend/**"
+      - "backend/**"
+      - ".github/workflows/desktop.yml"
   workflow_dispatch:
+
+# A newer push to the same branch replaces a run still in progress.
+concurrency:
+  group: desktop-${{ github.ref }}
+  cancel-in-progress: true
 
 permissions:
   contents: read
@@ -81,6 +95,10 @@ jobs:
           APPLE_TEAM_ID: ${{ secrets.APPLE_TEAM_ID }}
         run: npx electron-builder --config electron-builder.config.cjs --mac --${{ matrix.arch }} --publish never
 
+      - name: Open the packaged app
+        working-directory: desktop
+        run: npm run test:packaged
+
       - uses: actions/upload-artifact@v4
         with:
           name: kioku-mac-${{ matrix.arch }}
@@ -88,6 +106,13 @@ jobs:
             desktop/release/*.dmg
             desktop/release/*.zip
           if-no-files-found: error
+
+      - uses: actions/upload-artifact@v4
+        if: always()
+        with:
+          name: screenshots-mac-${{ matrix.arch }}
+          path: desktop/release/screenshots/
+          if-no-files-found: ignore
 
   release:
     name: Draft a release
@@ -100,6 +125,7 @@ jobs:
       - uses: actions/download-artifact@v4
         with:
           path: release
+          pattern: kioku-mac-*
           merge-multiple: true
       - env:
           GH_TOKEN: ${{ github.token }}
