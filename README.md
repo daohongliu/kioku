@@ -25,6 +25,8 @@ are Markdown, and maths is written in LaTeX.
 - LaTeX macros shared by all cards
 - Light and dark themes
 - Keyboard shortcuts, mostly the same as Anki's
+- Syncing with Anki, AnkiDroid and AnkiMobile, which can use a Kioku server as their sync server
+- A Mac app that keeps its own copy of the collection, works offline, and syncs with the server
 
 <picture>
   <source media="(prefers-color-scheme: dark)" srcset="docs/browse-dark.png">
@@ -68,7 +70,36 @@ http://127.0.0.1:8000 while the server is running and:
   or choose *Install Kioku* from the menu.
 - **Safari (macOS 14+):** choose *File › Add to Dock*.
 
-The installed app still needs the server running in the background.
+The installed app still needs the server running in the background. For a
+copy of your cards that works without the server, or without a connection,
+use the [Mac app](#the-mac-app).
+
+### Syncing
+
+The server is also a sync server, for Anki's own apps and for the Kioku Mac
+app. It speaks Anki's sync protocol at `/sync/` and `/msync/`, against the
+same collection the web app shows, so a card reviewed on your phone counts
+as reviewed in the browser too. Images sync as well.
+
+A server that other devices can reach should have a password, which the web
+app then asks for too:
+
+```sh
+.venv/bin/python -m kioku hash-password      # prints a hash for the password you type
+export KIOKU_PASSWORD_HASH='...'
+```
+
+Devices sign in with that password, under any username. In Anki, enter the
+server's address (such as `https://kioku.example.com/`) under *Preferences ›
+Syncing* as the self-hosted sync server, then sync; AnkiDroid and AnkiMobile
+have the same setting among their sync options. The first sync from a device
+that has cards of its own asks which collection to keep, as a first sync with
+AnkiWeb does. *Settings › Devices* in the web app lists the devices that
+sync, and removes one you no longer use.
+
+Behind a reverse proxy, pass `/sync/` and `/msync/` through to Kioku with
+everything else, and keep any password of the proxy's own away from them:
+Anki's apps cannot send one. `KIOKU_SYNC=0` turns syncing off.
 
 ### Connecting Claude (MCP)
 
@@ -103,6 +134,55 @@ cd frontend && npm run dev                  # UI on :5173, proxies /api
 
 Tests: `.venv/bin/python -m pytest backend` and `cd frontend && npm test`.
 
+## The Mac app
+
+The Mac app keeps its own copy of the collection, so it works without a
+connection, and syncs that copy with your Kioku server, much as Anki does
+with AnkiWeb. It has everything the web app has, in a window of its own,
+with a menu bar, the number of cards due on its Dock icon, and a sync button.
+
+When it first opens it offers to sign in to your server. The collection
+there downloads, and from then on the two stay in step: changes sync about
+half a minute after you stop making them, when the app opens, before it
+quits, every ten minutes, and whenever you press Y. If both copies have
+changed in a way that can't be merged (a note type gained a field on each,
+say), the app asks which copy to keep, and backs up the one on the Mac before
+replacing it. You can also start a collection in the app and sign in later.
+
+### Building it
+
+The app is built on a Mac, after the frontend:
+
+```sh
+cd frontend && npm install && npm run build && cd ..
+
+cd desktop
+npm install
+npm run bundle-python      # a standalone Python with the backend, in python/
+npm run dist               # release/Kioku-0.1.0-mac-arm64.dmg, or -x64 on Intel
+```
+
+`npm start` runs the app from source, with the backend in `.venv`, and
+`npm test` runs its end-to-end tests against a temporary server. The
+*Desktop app* workflow (`.github/workflows/desktop.yml`) builds both Mac
+versions; pushing a version tag such as `v0.2.0` also drafts a release with
+them. [desktop/README.md](desktop/README.md) explains how the app works.
+
+### Opening it the first time
+
+Unless it was signed with an Apple Developer ID (see
+`desktop/electron-builder.config.cjs`), macOS won't open a copy of the app
+that was downloaded. Move it to Applications and open it once, then choose
+*Open Anyway* in *System Settings › Privacy & Security*; or run
+`xattr -dr com.apple.quarantine /Applications/Kioku.app`. A copy built on
+the same Mac opens straight away.
+
+### Where things are
+
+The collection, its images and the backups are in
+`~/Library/Application Support/Kioku/Collection` (*File › Show Collection in
+Finder*), and the backend's log is in `~/Library/Logs/Kioku`.
+
 ## Layout
 
 ```
@@ -112,12 +192,15 @@ backend/kioku/
   store.py        the single open collection, behind a lock
   seed.py         the demo collection
   routes/         decks, review, browse, notes, stats, media and settings
+  sync/           Anki's sync protocol for the server, and the Mac app's sync client
+  desktop.py      the Mac app's backend
   mcp_server/     the optional MCP server and its sign-in
 frontend/src/
   editor/         CodeMirror 6 field editor: source view, or live preview in place
   pages/          Decks, DeckOverview, Review, Add, Browse, Stats, Settings
   components/     card editor, card info, charts, command menu
-  lib/            KaTeX rendering, API stores, keyboard handling
+  lib/            KaTeX rendering, API stores, keyboard handling, syncing
+desktop/          the Mac app: an Electron shell around the backend, with Python bundled
 ```
 
 ## License
