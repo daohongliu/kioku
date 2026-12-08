@@ -105,6 +105,19 @@ def test_addresses_become_sync_endpoints():
             endpoint_for(bad)
 
 
+def test_a_sync_shows_as_soon_as_it_is_asked_for(hub, tmp_path):
+    (tmp_path / "desktop").mkdir()
+    store = Store(tmp_path / "desktop" / "collection.anki2", seed_demo=False, device=True)
+    # Not started, so what is asked for stays queued.
+    manager = SyncManager(store, device_name="Test Mac")
+    try:
+        assert manager.sign_in(hub.url, "anything")["state"] == "syncing"
+        status = manager.resolve("server")
+        assert (status["state"], status["phase"]) == ("syncing", "download")
+    finally:
+        store.close()
+
+
 def test_signing_in_brings_the_servers_collection(hub, tmp_path):
     desktop = joined(hub, tmp_path / "mac")
     assert desktop.snapshot() == server_snapshot(hub)
@@ -137,6 +150,25 @@ def test_changes_travel_both_ways(hub, tmp_path):
     assert api.get("/api/search", params={"text": "written on the mac"}).json()["total"] == 1
     # Pages open in the app reload what a sync changed.
     assert desktop.store.rev > rev
+    desktop.close()
+
+
+def test_pages_reload_only_for_changes_that_came_in(hub, tmp_path):
+    desktop = joined(hub, tmp_path / "mac")
+    hub_rev, mac_rev = hub.store.rev, desktop.store.rev
+    desktop.add_note("sent, not received")
+    desktop.sync.request("manual", wait=30)
+    assert desktop.store.rev == mac_rev
+    assert hub.store.rev > hub_rev
+
+    api = web(hub)
+    basic = next(t for t in api.get("/api/notetypes").json() if t["name"] == "Basic")
+    deck = api.get("/api/decks").json()["decks"][0]
+    api.post("/api/notes", json={"notetypeId": basic["id"], "deckId": deck["id"], "fields": ["received, not sent", ""]})
+    hub_rev = hub.store.rev
+    desktop.sync.request("manual", wait=30)
+    assert desktop.store.rev > mac_rev
+    assert hub.store.rev == hub_rev
     desktop.close()
 
 

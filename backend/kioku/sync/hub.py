@@ -80,6 +80,8 @@ class Session:
         self.unsent: dict[str, list[int]] | None = None
         self.in_transaction = False
         self.touched = time.monotonic()
+        # Whether the device sent anything; if not, open pages need not reload.
+        self.received = False
 
     def idle_for(self) -> float:
         return time.monotonic() - self.touched
@@ -190,7 +192,9 @@ class CollectionSync:
                 legacy = body.get("graves")
                 if legacy:
                     # Older clients (AnkiDroid) send their deletions here.
-                    apply_graves(col, _int_graves(legacy), session.server_usn)
+                    graves_in = _int_graves(legacy)
+                    apply_graves(col, graves_in, session.server_usn)
+                    session.received |= any(graves_in.values())
         except Exception as exc:
             self.store.abandon(session)
             if isinstance(exc, SyncHttpError):
@@ -231,11 +235,15 @@ class CollectionSync:
             return result
 
     def _apply_graves(self, col: Collection, session: Session, body: dict) -> None:
-        apply_graves(col, _int_graves(body.get("chunk") or {}), session.server_usn)
+        graves = _int_graves(body.get("chunk") or {})
+        apply_graves(col, graves, session.server_usn)
+        session.received |= any(graves.values())
 
     def _apply_changes(self, col: Collection, session: Session, body: dict) -> dict:
         ours = local_changes(col, session.client_usn, send_config=not session.client_is_newer)
-        apply_changes(col, body.get("changes") or {}, session.server_usn)
+        changes = body.get("changes") or {}
+        apply_changes(col, changes, session.server_usn)
+        session.received |= any(_nonempty(v) for v in changes.values())
         return ours
 
     def _chunk(self, col: Collection, session: Session, body: dict) -> dict:
@@ -247,7 +255,9 @@ class CollectionSync:
         return take_chunk(col, session.unsent)
 
     def _apply_chunk(self, col: Collection, session: Session, body: dict) -> None:
-        apply_chunk(col, body.get("chunk") or {}, session.client_usn)
+        chunk = body.get("chunk") or {}
+        apply_chunk(col, chunk, session.client_usn)
+        session.received |= any(chunk.get(table) for table in ("revlog", "cards", "notes"))
 
     def _sanity_check(self, col: Collection, session: Session, body: dict) -> dict:
         client = body.get("client")
@@ -273,8 +283,15 @@ class CollectionSync:
         session.in_transaction = False
         # After the commit, so that both sides end up with the same time.
         col.db.execute("update col set mod = ?", now)
-        self.store.release(session, changed=True)
+        self.store.release(session, changed=session.received)
         return now
+
+
+def _nonempty(value: Any) -> bool:
+    """Whether part of a device's changes holds anything ("decks" is a pair of lists)."""
+    if isinstance(value, list):
+        return any(_nonempty(v) if isinstance(v, list) else True for v in value)
+    return bool(value)
 
 
 # ------------------------------------------------------------------ deletions

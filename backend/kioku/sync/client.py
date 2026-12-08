@@ -216,6 +216,13 @@ class SyncManager:
     def status(self) -> dict[str, Any]:
         with self._cond:
             signed_in = self.account.auth() is not None
+            state, phase = self._state, self._phase
+            # A sync that was asked for is about to start: say so now, so that
+            # the button responds at once rather than at the next check.
+            queued = self._requests & (ALWAYS | {"download", "upload"})
+            if signed_in and queued and state != "syncing":
+                state = "syncing"
+                phase = "download" if "download" in queued else "upload" if "upload" in queued else None
             out: dict[str, Any] = {
                 "mode": "device",
                 "rev": self.store.rev,
@@ -223,8 +230,8 @@ class SyncManager:
                 "server": self.account.server,
                 "device": self.device_name,
                 "auto": self.account.auto,
-                "state": self._state if signed_in else "signedOut",
-                "phase": self._phase,
+                "state": state if signed_in else "signedOut",
+                "phase": phase,
                 "error": self._error if signed_in else self._signed_out_because,
                 "conflict": self._conflict,
                 "pending": "full" if self._schema_changed else "changes" if self._pending else None,
@@ -278,7 +285,9 @@ class SyncManager:
         except NetworkError as exc:
             raise SignInError(self._explain(exc, endpoint)[1]) from None
         with self._cond:
-            self.account.save(server=endpoint, key=auth.hkey)
+            # Another server's last sync says nothing about this one.
+            same = endpoint == self.account.server
+            self.account.save(server=endpoint, key=auth.hkey, lastSync=self.account.last_sync if same else None)
             self._state, self._phase, self._error, self._conflict = "idle", None, None, None
             self._signed_out_because = None
             self._failures, self._retry_at = 0, None
@@ -435,7 +444,11 @@ class SyncManager:
 
     def _normal_sync(self, auth: SyncAuth) -> str:
         with self.store.col() as col:
-            before = col.mod
+            # Working out today's date may store a missing setting; let that
+            # happen now rather than during the sync, where it would look
+            # like something that came in.
+            _ = col.sched.today
+            before = _fingerprint(col)
             out = col.sync_collection(auth, sync_media=True)
             if out.new_endpoint:
                 with self._cond:
@@ -457,7 +470,7 @@ class SyncManager:
                         "mediaUsn": out.server_media_usn,
                     }
                 return "conflict"
-            if col.mod != before:
+            if _fingerprint(col) != before:
                 self.store.rev += 1
         with self._cond:
             self._media_active = True
@@ -601,6 +614,27 @@ def _rewordings(col: Collection) -> dict[str, str]:
         tr.sync_sanity_check_failed(): SANITY_CHECK_FAILED,
         tr.sync_clock_off(): "This computer's clock is wrong by more than five minutes. Correct it, then sync again.",
     }
+
+
+def _fingerprint(col: Collection) -> list:
+    """Changes when a sync brings something in, but not when it only sends.
+
+    Sending marks rows as sent without touching their modification times, so
+    sums of those times (and row counts) move only for rows that came in.
+    """
+    return [
+        col.db.first(sql)
+        for sql in (
+            "select count(), total(mod) from notes",
+            "select count(), total(mod) from cards",
+            "select count(), max(id) from revlog",
+            "select count(), total(mtime_secs) from decks",
+            "select count(), total(mtime_secs) from deck_config",
+            "select count(), total(mtime_secs) from notetypes",
+            "select count(), total(mtime_secs) from config",
+            "select count() from tags",
+        )
+    ]
 
 
 def _brand_new(col: Collection) -> bool:
