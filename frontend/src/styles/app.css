@@ -3417,9 +3417,11 @@ tr:hover .row-menu-btn,
 
 /* The Mac app's window has no title bar. The top bar stands in for one: it
    leaves room for the window's buttons on the left, and dragging it moves
-   the window (double-clicking zooms it, as the system settings say). */
+   the window (double-clicking zooms it, as the system settings say). The
+   buttons end 72px in, so the mark sits as far from them as they sit from
+   the window's edge. */
 .is-mac-app .topbar {
-  padding-left: 86px;
+  padding-left: 92px;
   -webkit-app-region: drag;
   user-select: none;
 }
