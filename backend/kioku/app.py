@@ -18,10 +18,9 @@ STATIC = Path(__file__).parent / "static"
 @asynccontextmanager
 async def lifespan(app: FastAPI):
     get_store()
+    sync_routes.start(app)
     yield
-    server = getattr(app.state, "sync_server", None)
-    if server is not None:
-        server.close()
+    sync_routes.stop(app)
     store = get_store()
     store.close()
     set_store(None)

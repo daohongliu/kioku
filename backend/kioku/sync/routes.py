@@ -1,9 +1,19 @@
-"""HTTP routes for syncing: Anki's protocol under /sync and /msync, and the device list.
+"""HTTP routes for syncing.
 
-The protocol routes sit at the site root because that is where Anki
-clients look: a device configured with ``https://kioku.example.com/`` as
-its sync server posts to ``https://kioku.example.com/sync/meta`` and so
-on. They authenticate with host keys rather than the web app's cookie.
+On a server: Anki's protocol under /sync and /msync, and the list of
+devices for the web app's settings. The protocol routes sit at the site
+root because that is where Anki clients look: a device configured with
+``https://kioku.example.com/`` as its sync server posts to
+``https://kioku.example.com/sync/meta`` and so on. They authenticate with
+host keys rather than the web app's cookie.
+
+On a device (the desktop app): signing in to a server, the state of syncing
+for the app to show, and buttons to sync now or settle a conflict. The
+syncing itself is done by ``client.SyncManager`` on a thread of its own.
+
+``GET /api/sync/status`` answers in both cases, without waiting for the
+collection; its ``rev`` changes whenever a sync changed the collection,
+so open pages know to reload.
 """
 
 from __future__ import annotations
@@ -16,12 +26,14 @@ from typing import Any
 
 from fastapi import APIRouter, FastAPI, HTTPException, Request
 from fastapi.responses import Response
+from pydantic import BaseModel
 from starlette.concurrency import run_in_threadpool
 
 from anki.media import media_paths_from_col_path
 
 from ..auth import password_hash_from_env
 from ..store import CollectionBusy, Store, get_store, hub_db_path
+from .client import SignInError, SyncManager
 from .devices import Devices
 from .hub import CollectionSync
 from .media import MediaServer
@@ -151,6 +163,85 @@ def _server(app: FastAPI) -> SyncServer:
     return server
 
 
+def _client(app: FastAPI) -> SyncManager:
+    """This device's sync manager. Only for a device store."""
+    store = get_store()
+    client = getattr(app.state, "sync_client", None)
+    if client is None or client.store is not store:
+        if client is not None:
+            client.stop()
+        client = SyncManager(store)
+        app.state.sync_client = client
+        client.start()
+    return client
+
+
+def start(app: FastAPI) -> None:
+    """At startup: a device starts its sync manager, which syncs at once if signed in."""
+    if get_store().device:
+        _client(app)
+
+
+def stop(app: FastAPI) -> None:
+    """At shutdown, before the collection closes."""
+    client = getattr(app.state, "sync_client", None)
+    if client is not None:
+        client.stop()
+        app.state.sync_client = None
+    server = getattr(app.state, "sync_server", None)
+    if server is not None:
+        server.close()
+        app.state.sync_server = None
+
+
+class NoticeChanges:
+    """Tells a device's sync manager about requests that may have changed the collection."""
+
+    def __init__(self, app, state):
+        self.app = app
+        self.state = state
+
+    async def __call__(self, scope, receive, send):
+        path = scope.get("path", "")
+        if (
+            scope["type"] != "http"
+            or scope["method"] in ("GET", "HEAD", "OPTIONS")
+            or not path.startswith("/api/")
+            or path.startswith("/api/sync/")
+        ):
+            return await self.app(scope, receive, send)
+        status = 500
+
+        async def capture(message):
+            nonlocal status
+            if message["type"] == "http.response.start":
+                status = message["status"]
+            await send(message)
+
+        await self.app(scope, receive, capture)
+        client = getattr(self.state, "sync_client", None)
+        if client is not None and status < 400:
+            client.local_change()
+
+
+class SignIn(BaseModel):
+    server: str
+    password: str
+
+
+class SyncNow(BaseModel):
+    reason: str = "manual"
+    wait: float = 0
+
+
+class Resolve(BaseModel):
+    keep: str
+
+
+class SyncSettings(BaseModel):
+    auto: bool
+
+
 async def _read_body(request: Request) -> bytes:
     declared = request.headers.get("content-length")
     if declared and declared.isdigit() and int(declared) > MAX_PAYLOAD:
@@ -213,5 +304,54 @@ def install(app: FastAPI) -> None:
             raise HTTPException(404, "No such device.")
         return {"ok": True}
 
+    # ------------------------------------------------------------ both sides
+
+    @router.get("/api/sync/status")
+    def status() -> dict[str, Any]:
+        store = get_store()
+        if store.device:
+            return _client(app).status()
+        return {"mode": "server", "rev": store.rev, "enabled": sync_enabled(), "hub": store.hub}
+
+    # ------------------------------------------------------------ a device
+
+    def device() -> SyncManager:
+        if not get_store().device:
+            raise HTTPException(404, "This Kioku is a server; it does not sync with another.")
+        return _client(app)
+
+    @router.post("/api/sync/login")
+    def sign_in(body: SignIn) -> dict[str, Any]:
+        try:
+            return device().sign_in(body.server, body.password)
+        except SignInError as exc:
+            raise HTTPException(400, str(exc)) from None
+
+    @router.post("/api/sync/logout")
+    def sign_out() -> dict[str, Any]:
+        return device().sign_out()
+
+    @router.post("/api/sync/now")
+    def sync_now(body: SyncNow | None = None) -> dict[str, Any]:
+        body = body or SyncNow()
+        return device().request(body.reason, wait=min(max(body.wait, 0.0), 120.0))
+
+    @router.post("/api/sync/resolve")
+    def resolve(body: Resolve) -> dict[str, Any]:
+        if body.keep not in ("server", "local"):
+            raise HTTPException(400, "Keep either the server's collection or this computer's.")
+        return device().resolve(body.keep)
+
+    @router.post("/api/sync/cancel")
+    def cancel() -> dict[str, Any]:
+        client = device()
+        client.cancel()
+        return client.status()
+
+    @router.put("/api/sync/settings")
+    def sync_settings(body: SyncSettings) -> dict[str, Any]:
+        return device().set_auto(body.auto)
+
     app.include_router(router)
+    app.add_middleware(NoticeChanges, state=app.state)
 

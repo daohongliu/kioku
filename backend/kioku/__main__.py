@@ -4,6 +4,7 @@
 It gets its own port so that it can be put on the internet without Kioku's
 own API: requests to that port only reach the MCP endpoints and its sign-in.
 `python -m kioku hash-password` makes the password hash it needs.
+`python -m kioku desktop` is the desktop app's backend (see kioku.desktop).
 """
 
 import argparse
@@ -19,6 +20,10 @@ import uvicorn
 def main() -> None:
     if sys.argv[1:2] == ["hash-password"]:
         return hash_password()
+    if sys.argv[1:2] == ["desktop"]:
+        from .desktop import main as desktop
+
+        return desktop(sys.argv[2:])
 
     parser = argparse.ArgumentParser(description="Run Kioku.")
     parser.add_argument("--collection", help="path to a collection.anki2 (close Anki desktop first)")

@@ -113,7 +113,7 @@ def describe_client(client: str) -> str:
 
     Anki sends "anki,26.09.5 (3d1d6dc0),<platform>" with ``meta`` and
     "26.09.5,3d1d6dc0,<os>" in its headers; the Kioku desktop app reports
-    its platform as "kioku-<os>".
+    its platform as "kioku-<os>:<its own version>".
     """
     if not client:
         return ""
@@ -123,9 +123,10 @@ def describe_client(client: str) -> str:
     else:
         name = {"anki": "Anki", "ankidroid": "AnkiDroid", "ankimobile": "AnkiMobile"}.get(parts[0].lower(), parts[0])
         version = parts[1].split(" ")[0] if len(parts) > 1 else ""
-    platform = parts[2].split(":")[0].strip() if len(parts) > 2 else ""
+    platform, _, detail = (parts[2] if len(parts) > 2 else "").strip().partition(":")
     if platform.lower().startswith("kioku"):
         name, platform = "Kioku", platform[5:].lstrip("-")
+        version = detail.strip() or version
     platform = {
         "mac": "macOS",
         "macos": "macOS",

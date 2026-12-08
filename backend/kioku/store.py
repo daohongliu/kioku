@@ -121,6 +121,16 @@ class Store:
             log.exception("closing the collection failed")
         self._col = self._open(backend)
 
+    @property
+    def backend(self) -> RustBackend:
+        """The Rust backend, for calls that leave the collection alone.
+
+        Signing in to a sync server, reading progress and stopping a sync can
+        happen while another thread uses the collection, so they need no lock.
+        The backend outlives reopening the collection.
+        """
+        return self._col._backend
+
     # ------------------------------------------------------------ ordinary use
 
     @contextmanager
