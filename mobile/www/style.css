@@ -1,0 +1,165 @@
+/* The app's own page, shown before the server's: the same paper and claret
+   as the web app, with the system's fonts, since the web app's are on the
+   server. */
+
+:root {
+  --bg: #f7f4ee;
+  --surface: #fffdf9;
+  --border: #e6dfd2;
+  --border-strong: #d4cbba;
+  --text: #2a2824;
+  --text-2: #5c574e;
+  --text-3: #8d8678;
+  --accent: #8a3434;
+  --accent-hover: #722828;
+  --accent-text: #ffffff;
+  --danger: #b2492c;
+  --card-back: #ebe4d6;
+  --serif: "Iowan Old Style", "Palatino Linotype", Georgia, serif;
+  --ui: system-ui, -apple-system, "Segoe UI", Roboto, sans-serif;
+  color-scheme: light;
+}
+
+@media (prefers-color-scheme: dark) {
+  :root {
+    --bg: #1c1b18;
+    --surface: #23221f;
+    --border: #34322d;
+    --border-strong: #46433c;
+    --text: #e9e5dc;
+    --text-2: #bdb7aa;
+    --text-3: #8a8477;
+    --accent: #dc9a96;
+    --accent-hover: #e8b1ad;
+    --accent-text: #2a1414;
+    --danger: #e08a6c;
+    --card-back: #2f2d29;
+    color-scheme: dark;
+  }
+}
+
+* {
+  box-sizing: border-box;
+}
+
+html,
+body {
+  margin: 0;
+  min-height: 100%;
+  background: var(--bg);
+  color: var(--text);
+  font: 16px/1.5 var(--ui);
+  -webkit-text-size-adjust: 100%;
+  -webkit-tap-highlight-color: transparent;
+}
+
+main {
+  max-width: 420px;
+  margin: 0 auto;
+  padding: calc(env(safe-area-inset-top) + 18vh) 24px calc(env(safe-area-inset-bottom) + 32px);
+}
+
+.mark {
+  width: 56px;
+  height: 56px;
+  display: block;
+  margin-bottom: 20px;
+}
+
+.mark .back {
+  fill: var(--card-back);
+  stroke: var(--text-3);
+  stroke-width: 0.95;
+}
+
+.mark .front {
+  fill: var(--accent);
+}
+
+h1 {
+  font: 500 30px/1.2 var(--serif);
+  margin: 0 0 10px;
+}
+
+.lead,
+.reason {
+  color: var(--text-2);
+  margin: 0 0 24px;
+}
+
+.status {
+  color: var(--text-2);
+  font-family: var(--serif);
+  font-size: 19px;
+}
+
+label {
+  display: block;
+  font-size: 14px;
+  font-weight: 600;
+  color: var(--text-2);
+  margin-bottom: 6px;
+}
+
+input {
+  width: 100%;
+  font: inherit;
+  font-size: 17px; /* 16px or more, or iOS zooms in on focus */
+  padding: 11px 12px;
+  border: 1px solid var(--border-strong);
+  border-radius: 6px;
+  background: var(--surface);
+  color: var(--text);
+}
+
+input:focus {
+  outline: 2px solid var(--accent);
+  outline-offset: 1px;
+}
+
+.error {
+  color: var(--danger);
+  font-size: 15px;
+  min-height: 1.5em;
+  margin: 8px 0 12px;
+}
+
+.actions {
+  display: flex;
+  flex-direction: column;
+  gap: 10px;
+}
+
+button {
+  font: inherit;
+  font-weight: 600;
+  padding: 12px 16px;
+  border-radius: 6px;
+  border: 1px solid var(--border-strong);
+  background: var(--surface);
+  color: var(--text);
+}
+
+button.primary {
+  background: var(--accent);
+  border-color: var(--accent);
+  color: var(--accent-text);
+}
+
+button:active {
+  opacity: 0.8;
+}
+
+button:disabled {
+  opacity: 0.6;
+}
+
+.hint {
+  color: var(--text-3);
+  font-size: 14px;
+  margin-top: 24px;
+}
+
+[hidden] {
+  display: none !important;
+}

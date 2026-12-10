@@ -1,0 +1,122 @@
+# Builds the iPhone and Android app (mobile/). The Android job keeps a debug
+# APK, which installs on any Android phone that allows apps from outside the
+# Play Store. The iOS job builds for the simulator, opens the app there and
+# keeps a picture of its first screen; a build for a real iPhone needs an
+# Apple signing identity, so it is made in Xcode (see mobile/README.md).
+#
+# It runs on pushes that change the app or this file, and when started by
+# hand from the Actions tab.
+
+name: Mobile app
+
+on:
+  push:
+    branches: ["**"]
+    paths:
+      - "mobile/**"
+      - ".github/workflows/mobile.yml"
+  workflow_dispatch:
+
+concurrency:
+  group: mobile-${{ github.ref }}
+  cancel-in-progress: true
+
+permissions:
+  contents: read
+
+jobs:
+  test:
+    name: Tests
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v6
+      - uses: actions/setup-node@v6
+        with:
+          node-version: 24
+          cache: npm
+          cache-dependency-path: mobile/package-lock.json
+      - working-directory: mobile
+        run: |
+          npm ci
+          npm test
+
+  android:
+    name: Android
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v6
+
+      - uses: actions/setup-node@v6
+        with:
+          node-version: 24
+          cache: npm
+          cache-dependency-path: mobile/package-lock.json
+
+      - uses: actions/setup-java@v5
+        with:
+          distribution: temurin
+          java-version: 21
+
+      - name: Copy the app's page into the Android project
+        working-directory: mobile
+        run: |
+          npm ci
+          npx cap sync android
+
+      - name: Build the APK
+        working-directory: mobile/android
+        run: ./gradlew --no-daemon assembleDebug
+
+      - name: Name the APK
+        run: mv mobile/android/app/build/outputs/apk/debug/app-debug.apk kioku-android-debug.apk
+
+      - uses: actions/upload-artifact@v6
+        with:
+          name: kioku-android
+          path: kioku-android-debug.apk
+          if-no-files-found: error
+
+  ios:
+    name: iOS (simulator)
+    runs-on: macos-26
+    steps:
+      - uses: actions/checkout@v6
+
+      - uses: actions/setup-node@v6
+        with:
+          node-version: 24
+          cache: npm
+          cache-dependency-path: mobile/package-lock.json
+
+      - name: Copy the app's page into the iOS project
+        working-directory: mobile
+        run: |
+          npm ci
+          npx cap sync ios
+
+      - name: Build for the simulator
+        working-directory: mobile/ios/App
+        run: >
+          xcodebuild -project App.xcodeproj -scheme App -configuration Debug
+          -sdk iphonesimulator -derivedDataPath build
+          CODE_SIGNING_ALLOWED=NO build
+
+      - name: Open the app in a simulator
+        working-directory: mobile/ios/App
+        run: |
+          device=$(xcrun simctl list devices available --json |
+            python3 -c 'import json,sys; d=json.load(sys.stdin)["devices"]; print(next(x["udid"] for r in d for x in d[r] if x["name"].startswith("iPhone")))')
+          xcrun simctl boot "$device"
+          xcrun simctl bootstatus "$device"
+          xcrun simctl install "$device" build/Build/Products/Debug-iphonesimulator/App.app
+          xcrun simctl launch "$device" io.github.daohongliu.kioku
+          sleep 10
+          mkdir -p screenshots
+          xcrun simctl io "$device" screenshot screenshots/ios-first-launch.png
+
+      - uses: actions/upload-artifact@v6
+        if: always()
+        with:
+          name: screenshots-ios
+          path: mobile/ios/App/screenshots/
+          if-no-files-found: ignore
