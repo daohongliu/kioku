@@ -110,6 +110,26 @@ export const ArrowUp = (p: SVGProps<SVGSVGElement>) => (
   </svg>
 );
 
+export const SyncArrows = (p: SVGProps<SVGSVGElement>) => (
+  <svg {...base(p)}>
+    <path d="M2.5 8a5.5 5.5 0 0 1 10.5-3" />
+    <path d="M13 2v3h-3" />
+    <path d="M13.5 8a5.5 5.5 0 0 1-10.5 3" />
+    <path d="M3 14v-3h3" />
+  </svg>
+);
+export const CloudOff = (p: SVGProps<SVGSVGElement>) => (
+  <svg {...base(p)}>
+    <path d="M4.5 12.5h7.25a2.75 2.75 0 0 0 .3-5.48A4.25 4.25 0 0 0 3.8 7.6 2.5 2.5 0 0 0 4.5 12.5z" />
+    <path d="M2.5 2.5l11 11" />
+  </svg>
+);
+export const Folder = (p: SVGProps<SVGSVGElement>) => (
+  <svg {...base(p)}>
+    <path d="M2 4.5A1.5 1.5 0 0 1 3.5 3h2.6l1.5 1.5h4.9A1.5 1.5 0 0 1 14 6v5.5a1.5 1.5 0 0 1-1.5 1.5h-9A1.5 1.5 0 0 1 2 11.5z" />
+  </svg>
+);
+
 /** The app mark: two offset cards. */
 export const Mark = () => (
   <svg className="brand-mark" viewBox="0 0 22 22" aria-hidden>

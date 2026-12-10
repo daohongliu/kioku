@@ -1,3 +1,4 @@
+import { desktop } from "../lib/desktop";
 import { MOD, useKeys } from "../lib/keys";
 
 const SECTIONS: { title: string; keys: [string, string][] }[] = [
@@ -9,6 +10,7 @@ const SECTIONS: { title: string; keys: [string, string][] }[] = [
       ["/", "Search cards"],
       [`${MOD} Z`, "Undo"],
       [`${MOD} Shift Z`, "Redo"],
+      ...(desktop ? ([["Y", "Sync now"]] as [string, string][]) : []),
       ["?", "Keyboard shortcuts"],
     ],
   },
