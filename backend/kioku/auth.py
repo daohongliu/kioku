@@ -33,6 +33,8 @@ import secrets
 import sqlite3
 import threading
 import time
+from collections.abc import Iterator
+from contextlib import contextmanager
 from pathlib import Path
 from urllib.parse import quote
 
@@ -61,6 +63,8 @@ PUBLIC_PATHS = {
     "/favicon.ico",
 }
 LOCAL_HOSTS = {"127.0.0.1", "::1", "localhost"}
+# Anki's sync protocol authenticates each device with its own key.
+SYNC_PREFIXES = ("/sync/", "/msync/")
 
 
 # ------------------------------------------------------------------ passwords
@@ -68,6 +72,14 @@ LOCAL_HOSTS = {"127.0.0.1", "::1", "localhost"}
 
 def password_hash_from_env() -> str:
     return (os.environ.get("KIOKU_PASSWORD_HASH") or os.environ.get("KIOKU_MCP_PASSWORD_HASH") or "").strip()
+
+
+def hash_password(password: str) -> str:
+    """A hash of ``password`` in the scrypt format (``python -m kioku hash-password`` prints one)."""
+    salt = secrets.token_bytes(16)
+    n, r, p = 2**15, 8, 1
+    dk = hashlib.scrypt(password.encode(), salt=salt, n=n, r=r, p=p, maxmem=64 * 1024 * 1024)
+    return f"scrypt${n}${r}${p}${salt.hex()}${dk.hex()}"
 
 
 def check_password(password: str, stored: str) -> bool:
@@ -99,11 +111,30 @@ def _digest(token: str) -> str:
     return hashlib.sha256(token.encode()).hexdigest()
 
 
+@contextmanager
+def open_db(path: Path) -> Iterator[sqlite3.Connection]:
+    """A connection to a small SQLite file, for one transaction: committed
+    (or rolled back) and closed on leaving the ``with`` block.
+
+    The closing matters. A connection refers to itself through its
+    statement cache, so one that is merely dropped keeps its file open
+    until Python's cycle collector runs, and a busy server can run out of
+    file descriptors before then.
+    """
+    db = sqlite3.connect(path, timeout=10)
+    db.row_factory = sqlite3.Row
+    try:
+        with db:
+            yield db
+    finally:
+        db.close()
+
+
 class Sessions:
     def __init__(self, path: Path):
         self.path = path
         self.lock = threading.Lock()
-        with self._db() as db:
+        with open_db(self.path) as db:
             db.execute(
                 """create table if not exists sessions (
                     token_hash text primary key,
@@ -115,16 +146,11 @@ class Sessions:
                 )"""
             )
 
-    def _db(self) -> sqlite3.Connection:
-        db = sqlite3.connect(self.path, timeout=10)
-        db.row_factory = sqlite3.Row
-        return db
-
     def create(self, remember: bool, user_agent: str) -> str:
         token = secrets.token_urlsafe(32)
         now = int(time.time())
         ttl = REMEMBER_TTL if remember else BROWSER_SESSION_TTL
-        with self.lock, self._db() as db:
+        with self.lock, open_db(self.path) as db:
             db.execute("delete from sessions where expires < ?", (now,))
             db.execute(
                 "insert into sessions values (?, ?, ?, ?, ?, ?)",
@@ -135,7 +161,7 @@ class Sessions:
     def get(self, token: str | None) -> sqlite3.Row | None:
         if not token:
             return None
-        with self.lock, self._db() as db:
+        with self.lock, open_db(self.path) as db:
             row = db.execute("select * from sessions where token_hash = ?", (_digest(token),)).fetchone()
             if row and row["expires"] < time.time():
                 db.execute("delete from sessions where token_hash = ?", (row["token_hash"],))
@@ -145,22 +171,22 @@ class Sessions:
     def refresh(self, token: str, remember: bool) -> None:
         now = int(time.time())
         ttl = REMEMBER_TTL if remember else BROWSER_SESSION_TTL
-        with self.lock, self._db() as db:
+        with self.lock, open_db(self.path) as db:
             db.execute(
                 "update sessions set refreshed = ?, expires = ? where token_hash = ?", (now, now + ttl, _digest(token))
             )
 
     def delete(self, token: str | None) -> None:
         if token:
-            with self.lock, self._db() as db:
+            with self.lock, open_db(self.path) as db:
                 db.execute("delete from sessions where token_hash = ?", (_digest(token),))
 
     def delete_others(self, token: str) -> int:
-        with self.lock, self._db() as db:
+        with self.lock, open_db(self.path) as db:
             return db.execute("delete from sessions where token_hash != ?", (_digest(token),)).rowcount
 
     def count(self) -> int:
-        with self.lock, self._db() as db:
+        with self.lock, open_db(self.path) as db:
             return db.execute("select count() from sessions where expires >= ?", (int(time.time()),)).fetchone()[0]
 
 
@@ -292,7 +318,7 @@ def install(app: FastAPI, sessions_path: Path | None = None) -> None:
     @app.middleware("http")
     async def require_sign_in(request: Request, call_next):
         path = request.url.path
-        if path in PUBLIC_PATHS or _is_local(request):
+        if path in PUBLIC_PATHS or path.startswith(SYNC_PREFIXES) or _is_local(request):
             return await call_next(request)
         token = request.cookies.get(COOKIE)
         row = sessions().get(token)
