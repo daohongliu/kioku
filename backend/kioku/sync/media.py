@@ -89,10 +89,14 @@ class MediaServer:
         # One connection, used by one thread at a time.
         self.lock = threading.RLock()
         self.db = sqlite3.connect(db_path, timeout=30, isolation_level=None, check_same_thread=False)
-        with self.lock:
-            self.db.executescript(SCHEMA)
-            if self.db.execute("select count() from meta").fetchone()[0] == 0:
-                self.db.execute("insert into meta values (0, 0, 0)")
+        try:
+            with self.lock:
+                self.db.executescript(SCHEMA)
+                if self.db.execute("select count() from meta").fetchone()[0] == 0:
+                    self.db.execute("insert into meta values (0, 0, 0)")
+        except BaseException:
+            self.db.close()
+            raise
 
     def close(self) -> None:
         with self.lock:
