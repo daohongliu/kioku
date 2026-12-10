@@ -297,3 +297,29 @@ def test_a_device_store_does_not_serve_syncs(tmp_path, monkeypatch):
             assert client.get("/api/sync/devices").json() == {"enabled": False, "devices": []}
     finally:
         set_store(None)
+
+
+def test_a_new_collection_closes_the_old_sync_servers_media_database(tmp_path):
+    from fastapi import FastAPI
+
+    from kioku.store import Store, set_store
+    from kioku.sync import routes
+
+    from .conftest import open_files
+
+    app = FastAPI()
+    first = Store(tmp_path / "a" / "collection.anki2", seed_demo=False)
+    second = Store(tmp_path / "b" / "collection.anki2", seed_demo=False)
+    try:
+        set_store(first)
+        routes._server(app).media()
+        old_media = str(hub_db_path(first.path).resolve())
+        assert old_media in open_files()
+        set_store(second)
+        routes._server(app).media()
+        assert old_media not in open_files()
+        routes.stop(app)
+    finally:
+        set_store(None)
+        first.close()
+        second.close()

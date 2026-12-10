@@ -85,8 +85,10 @@ class SyncServer:
         return media.last_usn()
 
     def close(self) -> None:
-        if self._media is not None:
-            self._media.close()
+        with self._media_lock:
+            if self._media is not None:
+                self._media.close()
+                self._media = None
 
     # --------------------------------------------------------------- dispatch
 
@@ -158,6 +160,9 @@ def _server(app: FastAPI) -> SyncServer:
     store = get_store()
     server = getattr(app.state, "sync_server", None)
     if server is None or server.store is not store:
+        if server is not None:
+            # The old server's media database would otherwise stay open.
+            server.close()
         server = SyncServer(store)
         app.state.sync_server = server
     return server

@@ -93,6 +93,14 @@ class Store:
         self._holder: Holder | None = None
         is_new = not self.path.exists()
         self._col = self._open()
+        try:
+            self._prepare(is_new, seed_demo)
+        except BaseException:
+            # Nobody gets a store to close, so close its collection here.
+            self._col.close()
+            raise
+
+    def _prepare(self, is_new: bool, seed_demo: bool | None) -> None:
         if is_new:
             # Fresh collections get the modern scheduler (FSRS). Existing
             # collections keep whatever the user chose in Anki.
