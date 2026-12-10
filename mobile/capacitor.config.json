@@ -1,0 +1,18 @@
+{
+  "appId": "io.github.daohongliu.kioku",
+  "appName": "Kioku",
+  "webDir": "www",
+  "appendUserAgent": "KiokuMobile/0.1",
+  "backgroundColor": "#f7f4ee",
+  "server": {
+    "androidScheme": "https",
+    "cleartext": true
+  },
+  "ios": {
+    "contentInset": "always",
+    "scheme": "capacitor"
+  },
+  "android": {
+    "allowMixedContent": false
+  }
+}

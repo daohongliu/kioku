@@ -1,0 +1,61 @@
+<!doctype html>
+<html lang="en">
+  <head>
+    <meta charset="utf-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover" />
+    <meta name="color-scheme" content="light dark" />
+    <title>Kioku</title>
+    <link rel="stylesheet" href="style.css" />
+  </head>
+  <body>
+    <main>
+      <svg class="mark" viewBox="0 0 22 22" aria-hidden="true">
+        <rect x="2" y="5" width="13" height="10" rx="2" class="back" />
+        <rect x="7" y="8" width="13" height="10" rx="2" class="front" />
+      </svg>
+
+      <section id="opening" hidden>
+        <p class="status" aria-live="polite">Opening <span class="address"></span>…</p>
+      </section>
+
+      <section id="failed" hidden>
+        <h1>Can't open Kioku</h1>
+        <p class="reason" aria-live="polite"></p>
+        <div class="actions">
+          <button type="button" class="primary" id="retry">Try again</button>
+          <button type="button" id="other">Use another server</button>
+        </div>
+      </section>
+
+      <form id="connect" hidden novalidate>
+        <h1>Kioku</h1>
+        <p class="lead">
+          Sign in to your Kioku server. Your decks stay on the server, and anything you study or change here shows
+          up everywhere else you use Kioku.
+        </p>
+        <label for="address">Server address</label>
+        <input
+          id="address"
+          name="address"
+          type="url"
+          inputmode="url"
+          autocomplete="url"
+          autocapitalize="none"
+          autocorrect="off"
+          spellcheck="false"
+          placeholder="kioku.example.com"
+          required
+        />
+        <p class="error" aria-live="polite"></p>
+        <div class="actions">
+          <button type="submit" class="primary" id="go">Connect</button>
+          <button type="button" id="back" hidden>Back to <span class="address"></span></button>
+        </div>
+        <p class="hint">
+          It's the address you open Kioku at in a browser. The server asks for its password next, if it has one.
+        </p>
+      </form>
+    </main>
+    <script type="module" src="app.js"></script>
+  </body>
+</html>

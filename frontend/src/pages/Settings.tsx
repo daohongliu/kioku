@@ -3,6 +3,7 @@ import { api, AuthStatus, signOut } from "../api";
 import { Folder } from "../components/Icons";
 import { DevicesSection, SyncSection } from "../components/SyncSettings";
 import { desktop, isMacApp } from "../lib/desktop";
+import { chooseAnotherServer, isMobileApp } from "../lib/mobile";
 import { EditorMode, setEditorMode, useEditorMode } from "../lib/editorMode";
 import { renderTex, setPreamble } from "../lib/math";
 import { settings as settingsStore } from "../lib/store";
@@ -70,6 +71,21 @@ export function SettingsPage() {
       </div>
 
       <SyncSection />
+
+      {isMobileApp && (
+        <section className="panel settings-section">
+          <h2>Server</h2>
+          <p>
+            This app shows your Kioku server at <code>{location.host}</code>. Everything you do here happens on the server, so it shows up
+            wherever else you use Kioku.
+          </p>
+          <div className="settings-actions">
+            <button className="btn btn-sm" onClick={chooseAnotherServer}>
+              Use another server
+            </button>
+          </div>
+        </section>
+      )}
 
       <section className="panel settings-section">
         <h2>Appearance</h2>
