@@ -53,8 +53,12 @@ def create_app() -> FastAPI:
     def spa(path: str):
         if path.startswith("api/"):
             raise HTTPException(404, "Unknown endpoint.")
-        candidate = (STATIC / path).resolve()
-        if path and STATIC in candidate.parents and candidate.is_file():
+        # Resolve the folder too: when it's reached through a symlink, the
+        # resolved file's parents never include the unresolved folder, and
+        # every file would be answered with index.html instead.
+        root = STATIC.resolve()
+        candidate = (root / path).resolve()
+        if path and root in candidate.parents and candidate.is_file():
             return FileResponse(candidate)
         index = STATIC / "index.html"
         if not index.exists():
