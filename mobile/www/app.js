@@ -11,10 +11,14 @@ const TIMEOUT_MS = 10000;
 
 const cap = window.Capacitor;
 const native = !!cap?.isNativePlatform?.();
-const http = native ? cap.registerPlugin("CapacitorHttp") : null;
+// The page loads no bundle, so @capacitor/core's registerPlugin isn't here:
+// the native bridge only offers nativePromise, which calls a native plugin
+// method by name.
+const call = (plugin, method, options) => cap.nativePromise(plugin, method, options);
+const http = native ? { get: (options) => call("CapacitorHttp", "request", { method: "GET", ...options }) } : null;
 // The app's own plugin (KiokuShellPlugin on each platform). It keeps the
 // server's pages inside the app; links to anywhere else open in the browser.
-const shell = native ? cap.registerPlugin("KiokuShell") : null;
+const shell = native ? { allowServer: (options) => call("KiokuShell", "allowServer", options) } : null;
 
 const $ = (selector) => document.querySelector(selector);
 const show = (id) => {
