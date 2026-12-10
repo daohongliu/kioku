@@ -12,8 +12,10 @@ import { StrictMode } from "react";
 import { createRoot } from "react-dom/client";
 import { App } from "./App";
 import { markDesktop } from "./lib/desktop";
+import { markMobileApp } from "./lib/mobile";
 
 markDesktop();
+markMobileApp();
 
 createRoot(document.getElementById("root")!).render(
   <StrictMode>

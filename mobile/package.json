@@ -1,0 +1,25 @@
+{
+  "name": "kioku-mobile",
+  "version": "0.1.0",
+  "private": true,
+  "description": "The Kioku app for iPhone and Android",
+  "license": "MIT",
+  "type": "module",
+  "scripts": {
+    "sync": "cap sync",
+    "android": "cap sync android && cap open android",
+    "ios": "cap sync ios && cap open ios",
+    "test": "node --test"
+  },
+  "engines": {
+    "node": ">=24"
+  },
+  "dependencies": {
+    "@capacitor/android": "^9.1.1",
+    "@capacitor/core": "^9.1.1",
+    "@capacitor/ios": "^9.1.1"
+  },
+  "devDependencies": {
+    "@capacitor/cli": "^9.1.1"
+  }
+}
