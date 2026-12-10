@@ -27,6 +27,7 @@ are Markdown, and maths is written in LaTeX.
 - Keyboard shortcuts, mostly the same as Anki's
 - Syncing with Anki, AnkiDroid and AnkiMobile, which can use a Kioku server as their sync server
 - A Mac app that keeps its own copy of the collection, works offline, and syncs with the server
+- An app for iPhone and Android that opens your Kioku server
 
 <picture>
   <source media="(prefers-color-scheme: dark)" srcset="docs/browse-dark.png">
@@ -188,6 +189,22 @@ The collection, its images and the backups are in
 `~/Library/Application Support/Kioku/Collection` (*File › Show Collection in
 Finder*), and the backend's log is in `~/Library/Logs/Kioku`.
 
+## The mobile app
+
+The app for iPhone and Android, in [mobile/](mobile/), opens your Kioku
+server in a window of its own: it asks for the server's address the first
+time, and from then on goes straight to it, with the server's own sign-in.
+It is the web app, which already fits a phone's screen, so studying, adding
+and browsing work as they do in a browser. Unlike the Mac app it keeps no
+copy of the collection, so it needs a connection to the server.
+
+The *Mobile app* workflow (`.github/workflows/mobile.yml`) builds an Android
+APK on every push that changes the app; download it from the run's page,
+under *Artifacts*, and open it on the phone. For an iPhone, open the project
+in Xcode on a Mac and run it on the phone with your Apple account.
+[mobile/README.md](mobile/README.md) has the steps, and explains how the app
+works.
+
 ## Layout
 
 ```
@@ -206,6 +223,7 @@ frontend/src/
   components/     card editor, card info, charts, command menu
   lib/            KaTeX rendering, API stores, keyboard handling, syncing
 desktop/          the Mac app: an Electron shell around the backend, with Python bundled
+mobile/           the iPhone and Android app: a Capacitor shell that opens a Kioku server
 ```
 
 ## License

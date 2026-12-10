@@ -3437,3 +3437,14 @@ tr:hover .row-menu-btn,
 .is-mac-app.is-fullscreen .topbar {
   padding-left: 20px;
 }
+
+/* Inside the iPhone and Android app (lib/mobile.ts): no grey flash on taps,
+   and no callout menu from pressing and holding a button or a link in the
+   bars, which would read as a web page rather than an app. */
+.is-mobile-app {
+  -webkit-tap-highlight-color: transparent;
+}
+
+.is-mobile-app :is(.topbar, button, .btn) {
+  -webkit-touch-callout: none;
+}
