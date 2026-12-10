@@ -3,11 +3,14 @@ import { CommandPalette } from "./components/CommandPalette";
 import { HelpOverlay } from "./components/HelpOverlay";
 import { Auto, Gear, Mark, Moon, Search, Sun } from "./components/Icons";
 import { Lightbox } from "./components/Lightbox";
+import { SyncButton, SyncDialogs } from "./components/Sync";
 import { Toasts } from "./components/Toasts";
 import { tip, Tooltips } from "./components/Tooltips";
+import { desktop } from "./lib/desktop";
 import { isTyping, MOD, useKeys } from "./lib/keys";
 import { match, navigate, useLinkInterception, useLocation } from "./lib/router";
 import { decks, settings } from "./lib/store";
+import { sync, useSyncStatus, watchSync } from "./lib/sync";
 import { cycleTheme, useTheme } from "./lib/theme";
 import { redoLast, undoLast } from "./lib/undo";
 import { StudyAhead } from "./components/StudyAhead";
@@ -36,6 +39,10 @@ export function App() {
   const theme = useTheme();
   const [palette, setPalette] = useState(false);
   const [help, setHelp] = useState(false);
+  const syncStatus = useSyncStatus();
+
+  useEffect(watchSync, []);
+  useEffect(() => desktop?.onCommand((command) => runCommand(command, { palette: () => setPalette(true), help: () => setHelp(true) })), []);
 
   useKeys((e) => {
     if ((e.metaKey || e.ctrlKey) && e.key.toLowerCase() === "k") {
@@ -70,11 +77,17 @@ export function App() {
       navigate("/browse");
       return true;
     }
+    // Y, as in Anki.
+    if (e.key === "y" && syncStatus?.mode === "device") {
+      void sync.now();
+      return true;
+    }
   });
 
   useEffect(() => {
     const due = deckData ? deckData.totals.review + deckData.totals.learn + deckData.totals.new : 0;
     document.title = due && !path.startsWith("/study") ? `Kioku (${due})` : "Kioku";
+    desktop?.setBadge(due ? String(due) : "");
   }, [deckData, path]);
 
   if (!loaded) return <div className="boot">Loading…</div>;
@@ -117,6 +130,7 @@ export function App() {
             <span>Go to…</span>
             <kbd>{MOD} K</kbd>
           </button>
+          <SyncButton />
           <button className="icon-btn" onClick={cycleTheme} title={`Theme: ${theme}`} aria-label="Change theme">
             {theme === "dark" ? <Moon /> : theme === "light" ? <Sun /> : <Auto />}
           </button>
@@ -127,6 +141,7 @@ export function App() {
       </header>
       <main className="page">{page}</main>
       <Toasts />
+      <SyncDialogs />
       <Tooltips />
       <StudyAhead />
       <Lightbox />
@@ -134,4 +149,19 @@ export function App() {
       {help && <HelpOverlay onClose={() => setHelp(false)} />}
     </>
   );
+}
+
+/** A command from the desktop app's menus. */
+function runCommand(command: string, open: { palette: () => void; help: () => void }) {
+  if (command.startsWith("go:")) navigate(command.slice(3));
+  else if (command === "palette") open.palette();
+  else if (command === "help") open.help();
+  else if (command === "sync") void sync.now();
+  else if (command === "theme") cycleTheme();
+  else if (command === "undo" || command === "redo") {
+    // Typing is undone by the field itself; everything else by the collection.
+    const el = document.activeElement as HTMLElement | null;
+    if (el && (el.isContentEditable || el.tagName === "INPUT" || el.tagName === "TEXTAREA")) document.execCommand(command);
+    else void (command === "undo" ? undoLast() : redoLast());
+  }
 }

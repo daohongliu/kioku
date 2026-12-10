@@ -3105,3 +3105,335 @@ tr:hover .row-menu-btn,
     height: 42px;
   }
 }
+
+/* ------------------------------- sync ------------------------------- */
+
+.sync-anchor {
+  position: relative;
+}
+
+.sync-btn {
+  position: relative;
+}
+
+.sync-btn.tone-off {
+  color: var(--text-3);
+}
+
+.sync-btn .spin {
+  animation: spin 1.1s linear infinite;
+}
+
+@keyframes spin {
+  to {
+    transform: rotate(360deg);
+  }
+}
+
+.sync-dot {
+  position: absolute;
+  top: 5px;
+  right: 4px;
+  width: 7px;
+  height: 7px;
+  border-radius: 50%;
+  background: var(--warn);
+  box-shadow: 0 0 0 2px var(--bg);
+}
+
+.sync-btn.tone-alert .sync-dot {
+  background: var(--accent);
+}
+
+.sync-panel {
+  position: absolute;
+  top: calc(100% + 10px);
+  right: -4px;
+  z-index: 30;
+  width: 300px;
+  padding: 14px 16px 12px;
+  background: var(--surface);
+  border: 1px solid var(--border);
+  border-radius: var(--radius);
+  box-shadow: var(--shadow-lg);
+  text-align: left;
+  animation: pop 0.12s var(--ease);
+}
+
+.sync-panel h3 {
+  margin-bottom: 4px;
+  font-family: var(--ui);
+  font-size: 14px;
+  font-weight: 600;
+}
+
+.sync-panel h3.tone-warn {
+  color: var(--warn);
+}
+
+.sync-panel h3.tone-alert {
+  color: var(--accent);
+}
+
+.sync-panel p {
+  margin-bottom: 6px;
+  font-size: 13px;
+  color: var(--text-2);
+}
+
+.sync-panel p.muted,
+.sync-media {
+  color: var(--text-3);
+}
+
+.sync-panel-foot {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  margin-top: 12px;
+}
+
+.sync-panel-foot a {
+  font-size: 13px;
+  color: var(--text-3);
+}
+
+.sync-signin {
+  display: flex;
+  flex-direction: column;
+  gap: 10px;
+  margin-top: 12px;
+}
+
+.sync-signin .btn {
+  align-self: flex-start;
+}
+
+.sync-signin .error-text {
+  margin: 0;
+}
+
+.sync-dialog {
+  width: min(520px, 100%);
+  padding: 22px 24px 18px;
+}
+
+.sync-dialog h2 {
+  margin-bottom: 8px;
+}
+
+.sync-dialog > p {
+  color: var(--text-2);
+}
+
+.sync-choices {
+  display: grid;
+  gap: 10px;
+  margin: 16px 0 4px;
+}
+
+.sync-choice {
+  display: flex;
+  flex-direction: column;
+  gap: 3px;
+  padding: 12px 14px;
+  border: 1px solid var(--border-strong);
+  border-radius: var(--radius);
+  background: var(--surface);
+  text-align: left;
+  cursor: pointer;
+  transition: border-color 0.12s, background 0.12s;
+}
+
+.sync-choice:hover {
+  border-color: var(--accent);
+  background: var(--surface-hover);
+}
+
+.sync-choice strong {
+  font-weight: 600;
+}
+
+.sync-choice span {
+  font-size: 13px;
+  color: var(--text-2);
+}
+
+.sync-dialog-foot {
+  display: flex;
+  align-items: center;
+  justify-content: flex-end;
+  gap: 12px;
+  margin-top: 12px;
+}
+
+.sync-dialog-foot > span {
+  flex: 1;
+  font-size: 13px;
+}
+
+.progress {
+  height: 6px;
+  margin: 18px 0 4px;
+  border-radius: 3px;
+  background: var(--sunken);
+  overflow: hidden;
+}
+
+.progress > div {
+  height: 100%;
+  border-radius: 3px;
+  background: var(--accent);
+  transition: width 0.3s var(--ease);
+}
+
+.progress.indeterminate > div {
+  width: 30%;
+  animation: slide 1.3s ease-in-out infinite;
+}
+
+@keyframes slide {
+  from {
+    transform: translateX(-100%);
+  }
+  to {
+    transform: translateX(340%);
+  }
+}
+
+.welcome {
+  display: grid;
+  grid-template-columns: 1fr 250px;
+  gap: 32px;
+  margin-bottom: 16px;
+  padding: 22px 24px;
+}
+
+.welcome h2 {
+  margin-bottom: 8px;
+}
+
+.welcome-text p {
+  color: var(--text-2);
+}
+
+.welcome-text p.muted {
+  color: var(--text-3);
+  margin-bottom: 0;
+}
+
+.welcome .sync-signin {
+  margin-top: 2px;
+}
+
+.check-row {
+  display: flex;
+  gap: 10px;
+  align-items: flex-start;
+  margin: 14px 0 4px;
+  cursor: pointer;
+}
+
+.check-row input {
+  margin: 4px 0 0;
+  accent-color: var(--accent);
+}
+
+.check-row small {
+  display: block;
+  font-size: 13px;
+  color: var(--text-3);
+}
+
+.settings-actions {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 8px;
+  margin-top: 12px;
+}
+
+.settings-more {
+  margin-top: 18px;
+  padding-top: 12px;
+  border-top: 1px solid var(--border);
+}
+
+.settings-more summary {
+  font-size: 14px;
+  color: var(--text-2);
+  cursor: pointer;
+}
+
+.settings-more p {
+  margin: 8px 0 0;
+  font-size: 13px;
+}
+
+.sync-settings-form {
+  max-width: 340px;
+}
+
+.device-list {
+  list-style: none;
+  margin: 14px 0 0;
+  padding: 0;
+  border-top: 1px solid var(--border);
+}
+
+.device-list li {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 12px;
+  padding: 10px 0;
+  border-bottom: 1px solid var(--border);
+}
+
+.device-list li > div {
+  display: flex;
+  flex-direction: column;
+  min-width: 0;
+}
+
+.device-list .muted {
+  font-size: 13px;
+}
+
+@media (max-width: 760px) {
+  .welcome {
+    grid-template-columns: 1fr;
+    gap: 8px;
+  }
+  .sync-panel {
+    position: fixed;
+    top: calc(var(--topbar) + 6px);
+    left: 12px;
+    right: 12px;
+    width: auto;
+  }
+}
+
+/* ---------------------------- desktop app ---------------------------- */
+
+/* The Mac app's window has no title bar. The top bar stands in for one: it
+   leaves room for the window's buttons on the left, and dragging it moves
+   the window (double-clicking zooms it, as the system settings say). The
+   buttons end 72px in, so the mark sits as far from them as they sit from
+   the window's edge. */
+.is-mac-app .topbar {
+  padding-left: 92px;
+  -webkit-app-region: drag;
+  user-select: none;
+}
+
+.is-mac-app .topbar a,
+.is-mac-app .topbar button,
+.is-mac-app .topbar input,
+.is-mac-app .sync-panel {
+  -webkit-app-region: no-drag;
+}
+
+/* In full screen the window's buttons are hidden. */
+.is-mac-app.is-fullscreen .topbar {
+  padding-left: 20px;
+}

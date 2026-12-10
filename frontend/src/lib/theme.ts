@@ -1,4 +1,5 @@
 import { useSyncExternalStore } from "react";
+import { desktop } from "./desktop";
 
 export type Theme = "auto" | "light" | "dark";
 const KEY = "kioku.theme";
@@ -28,6 +29,8 @@ function apply(theme: Theme) {
     const scheme = m.media.includes("dark") ? "dark" : "light";
     m.content = BAR[theme === "auto" ? scheme : theme];
   });
+  // The desktop app's window, menus and dialogs follow along.
+  desktop?.setTheme(theme);
 }
 
 export function setTheme(theme: Theme) {

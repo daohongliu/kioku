@@ -1,7 +1,9 @@
+import { useEffect } from "react";
 import { api } from "../api";
 import { Forecast, Heatmap, HourBars } from "../components/Charts";
 import { duration, plural } from "../lib/format";
 import { useAsync } from "../lib/hooks";
+import { onSynced } from "../lib/sync";
 
 const MAKEUP: { key: "new" | "learning" | "young" | "mature" | "suspended" | "buried"; label: string; colour: string; note: string }[] = [
   { key: "new", label: "New", colour: "color-mix(in srgb, var(--accent) 22%, var(--surface))", note: "Not studied yet" },
@@ -13,7 +15,9 @@ const MAKEUP: { key: "new" | "learning" | "young" | "mature" | "suspended" | "bu
 ];
 
 export function Stats() {
-  const { data } = useAsync(() => api.stats(), []);
+  const { data, reload } = useAsync(() => api.stats(), []);
+  // eslint-disable-next-line react-hooks/exhaustive-deps
+  useEffect(() => onSynced(reload), []);
   if (!data) return null;
 
   const total = data.calendar.reduce((a, d) => a + d.count, 0);

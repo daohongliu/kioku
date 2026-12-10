@@ -11,6 +11,7 @@ import { isTyping, useKeys } from "../lib/keys";
 import { navigate, useLocation } from "../lib/router";
 import { decks as decksStore, invalidate, tags as tagsStore } from "../lib/store";
 import { toast } from "../lib/toast";
+import { onSynced } from "../lib/sync";
 import { doneWithUndo, onUndo } from "../lib/undo";
 
 const STATES: { key: string; label: string }[] = [
@@ -109,6 +110,7 @@ export function Browse() {
 
   const refreshAll = useCallback(() => fetchRows(0, Math.max(PAGE, rows.length)), [fetchRows, rows.length]);
   useEffect(() => onUndo(() => void refreshAll()), [refreshAll]);
+  useEffect(() => onSynced(() => void refreshAll()), [refreshAll]);
 
   useEffect(() => {
     const el = sentinel.current;

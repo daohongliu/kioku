@@ -1,17 +1,20 @@
 import { useEffect, useState } from "react";
 import { api, DeckNode } from "../api";
 import { Chevron, More, Plus } from "../components/Icons";
+import { Welcome } from "../components/Sync";
 import { duration, plural } from "../lib/format";
 import { useAsync, useLocalStorage } from "../lib/hooks";
 import { openStudyAhead } from "../lib/ahead";
 import { navigate } from "../lib/router";
 import { decks as decksStore, invalidate } from "../lib/store";
+import { onSynced, useSyncStatus } from "../lib/sync";
 import { toast } from "../lib/toast";
 import { doneWithUndo, onUndo } from "../lib/undo";
 
 export function Decks() {
   const data = decksStore.use();
   const stats = useAsync(() => api.stats(), []);
+  const syncStatus = useSyncStatus();
   const [creating, setCreating] = useState<string | null>(null);
   const [collapsed, setCollapsed] = useLocalStorage<number[]>("decks.collapsed", []);
   // Decks ticked for studying together; remembered, since it is often the same set.
@@ -19,7 +22,12 @@ export function Decks() {
 
   useEffect(() => {
     void decksStore.refresh();
-    return onUndo(() => stats.reload());
+    const offUndo = onUndo(() => stats.reload());
+    const offSync = onSynced(() => stats.reload());
+    return () => {
+      offUndo();
+      offSync();
+    };
     // eslint-disable-next-line react-hooks/exhaustive-deps
   }, []);
 
@@ -78,7 +86,8 @@ export function Decks() {
               {stats.data.today.cards
                 ? `Studied ${plural(stats.data.today.cards, "card")} in ${duration(stats.data.today.seconds)} today.`
                 : "No cards studied yet today."}
-              {due > 0 && ` ${plural(due, "card")} waiting, about ${duration(due * stats.data.secsPerCard)}.`}
+              {due > 0 &&
+                ` ${plural(due, "card")} waiting, ${due * stats.data.secsPerCard < 60 ? "" : "about "}${duration(due * stats.data.secsPerCard)}.`}
             </p>
           )}
         </div>
@@ -105,6 +114,10 @@ export function Decks() {
           )}
         </div>
       </div>
+
+      {syncStatus?.mode === "device" && syncStatus.state === "signedOut" && stats.data?.totalNotes === 0 && (
+        <Welcome status={syncStatus} />
+      )}
 
       <div className="panel">
         {data && rows.length === 0 ? (
