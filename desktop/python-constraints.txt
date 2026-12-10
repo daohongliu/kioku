@@ -1,0 +1,36 @@
+# Versions of the backend's dependencies for the Python inside the desktop
+# app (scripts/bundle-python.mjs installs ../backend with these). They
+# make the app's build repeatable; when backend/pyproject.toml changes,
+# update them from a fresh `pip install ./backend` and run the tests.
+# bcrypt stays at 5.0.0, the last release with wheels for Intel Macs.
+anki==26.09.5
+annotated-doc==0.0.7
+annotated-types==0.8.0
+anyio==4.16.0
+bcrypt==5.0.0
+certifi==2026.11.20
+charset-normalizer==3.5.3
+click==8.5.1
+decorator==5.3.2
+distro==1.9.0
+fastapi==0.165.2
+h11==0.16.0
+idna==3.21
+markdown==3.11.4
+markdown-it-py==4.3.0
+mdit-py-plugins==0.7.0
+mdurl==0.1.2
+opentelemetry-api==1.46.1
+orjson==3.13.0
+protobuf==7.36.2
+pydantic==2.14.4
+pydantic-core==2.50.5
+pysocks==1.7.1
+python-multipart==0.0.34
+requests==2.34.2
+starlette==1.10.0
+typing-extensions==4.16.0
+typing-inspection==0.4.5
+urllib3==2.8.0
+uvicorn==0.56.0
+zstandard==0.26.0

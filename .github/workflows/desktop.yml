@@ -1,0 +1,148 @@
+# Builds the desktop app for Macs with Apple silicon and with Intel chips,
+# runs its end-to-end tests on each, and opens the packaged app to check
+# that it starts on its own Python, keeping pictures of its window. Each
+# run keeps the disk images, which can be downloaded from the run's page.
+#
+# It runs on pushes that change the app (desktop/, frontend/, backend/ or
+# this file), and when started by hand from the Actions tab. A version tag
+# (v0.2.0) gives the app that version and also drafts a GitHub release with
+# the disk images.
+#
+# Without the optional secrets below the app is signed ad hoc; see
+# desktop/README.md for opening such an app. With them it is signed with
+# a Developer ID and notarized:
+#   MAC_CERTIFICATE           a Developer ID Application certificate: a .p12, base64-encoded
+#   MAC_CERTIFICATE_PASSWORD  its password
+#   APPLE_ID, APPLE_APP_SPECIFIC_PASSWORD, APPLE_TEAM_ID   for notarization
+
+name: Desktop app
+
+on:
+  push:
+    branches: ["**"]
+    tags: ["v*"]
+    paths:
+      - "desktop/**"
+      - "frontend/**"
+      - "backend/**"
+      - ".github/workflows/desktop.yml"
+  workflow_dispatch:
+
+# A newer push to the same branch replaces a run still in progress.
+concurrency:
+  group: desktop-${{ github.ref }}
+  cancel-in-progress: true
+
+permissions:
+  contents: read
+
+jobs:
+  mac:
+    name: Mac (${{ matrix.arch }})
+    strategy:
+      fail-fast: false
+      matrix:
+        include:
+          - arch: arm64
+            runner: macos-15
+          - arch: x64
+            runner: macos-15-intel
+    runs-on: ${{ matrix.runner }}
+    steps:
+      - uses: actions/checkout@v6
+
+      - uses: actions/setup-node@v6
+        with:
+          node-version: 22
+          cache: npm
+          cache-dependency-path: |
+            frontend/package-lock.json
+            desktop/package-lock.json
+
+      - name: Build the frontend
+        working-directory: frontend
+        run: |
+          npm ci
+          npm run build
+
+      - name: Install the desktop app's tools
+        working-directory: desktop
+        run: npm ci
+
+      # The app's version, and its files' names, come from package.json.
+      - name: Take the version from the tag
+        if: startsWith(github.ref, 'refs/tags/v')
+        working-directory: desktop
+        run: npm version "${GITHUB_REF_NAME#v}" --no-git-tag-version --allow-same-version
+
+      - name: Bundle Python with the backend
+        working-directory: desktop
+        run: npm run bundle-python
+
+      - name: Test the app
+        working-directory: desktop
+        env:
+          KIOKU_PYTHON: ${{ github.workspace }}/desktop/python/mac-${{ matrix.arch }}/bin/python3
+        run: npm test
+
+      - name: Package the app
+        working-directory: desktop
+        env:
+          CSC_LINK: ${{ secrets.MAC_CERTIFICATE }}
+          CSC_KEY_PASSWORD: ${{ secrets.MAC_CERTIFICATE_PASSWORD }}
+          APPLE_ID: ${{ secrets.APPLE_ID }}
+          APPLE_APP_SPECIFIC_PASSWORD: ${{ secrets.APPLE_APP_SPECIFIC_PASSWORD }}
+          APPLE_TEAM_ID: ${{ secrets.APPLE_TEAM_ID }}
+        run: |
+          # A secret that is not set arrives empty, and electron-builder
+          # would take an empty CSC_LINK for the path of a certificate.
+          for name in CSC_LINK CSC_KEY_PASSWORD APPLE_ID APPLE_APP_SPECIFIC_PASSWORD APPLE_TEAM_ID; do
+            [ -n "${!name}" ] || unset "$name"
+          done
+          npx electron-builder --config electron-builder.config.cjs --mac --${{ matrix.arch }} --publish never
+
+      - name: Open the packaged app
+        working-directory: desktop
+        run: npm run test:packaged
+
+      # The disk image and the zip as artifacts of their own, so that the
+      # disk image can be downloaded alone. Both are compressed already.
+      - uses: actions/upload-artifact@v6
+        with:
+          name: kioku-mac-${{ matrix.arch }}-dmg
+          path: desktop/release/*.dmg
+          compression-level: 0
+          if-no-files-found: error
+
+      - uses: actions/upload-artifact@v6
+        with:
+          name: kioku-mac-${{ matrix.arch }}-zip
+          path: desktop/release/*.zip
+          compression-level: 0
+          if-no-files-found: error
+
+      - uses: actions/upload-artifact@v6
+        if: always()
+        with:
+          name: screenshots-mac-${{ matrix.arch }}
+          path: desktop/release/screenshots/
+          if-no-files-found: ignore
+
+  release:
+    name: Draft a release
+    if: startsWith(github.ref, 'refs/tags/v')
+    needs: mac
+    runs-on: ubuntu-latest
+    permissions:
+      contents: write
+    steps:
+      - uses: actions/download-artifact@v7
+        with:
+          path: release
+          pattern: kioku-mac-*
+          merge-multiple: true
+      - env:
+          GH_TOKEN: ${{ github.token }}
+        run: >
+          gh release create "$GITHUB_REF_NAME" release/*
+          --repo "$GITHUB_REPOSITORY" --draft --generate-notes --title "Kioku $GITHUB_REF_NAME"

@@ -1,0 +1,26 @@
+{
+  "name": "kioku-desktop",
+  "productName": "Kioku",
+  "version": "0.1.0",
+  "description": "The Kioku desktop app: your flashcards on this computer, in step with your Kioku server.",
+  "author": "The Kioku authors",
+  "license": "MIT",
+  "private": true,
+  "main": "dist/main.js",
+  "scripts": {
+    "build": "tsc -p .",
+    "start": "npm run build && electron .",
+    "frontend": "npm --prefix ../frontend run build",
+    "bundle-python": "node scripts/bundle-python.mjs",
+    "test": "npm run build && node --test \"test/*.test.mjs\"",
+    "test:packaged": "node test/packaged.mjs",
+    "dist": "npm run build && electron-builder --config electron-builder.config.cjs"
+  },
+  "devDependencies": {
+    "@types/node": "^22.20.7",
+    "electron": "^45.6.1",
+    "electron-builder": "^26.18.0",
+    "playwright-core": "^1.63.0",
+    "typescript": "^5.9.3"
+  }
+}
