@@ -34,6 +34,8 @@ from mcp.shared.auth import OAuthClientInformationFull, OAuthToken
 from starlette.requests import Request
 from starlette.responses import HTMLResponse, RedirectResponse, Response
 
+from ..auth import hash_password  # noqa: F401  (kept importable from here)
+
 ACCESS_TTL = 60 * 60  # 1 hour
 REFRESH_TTL = 60 * 60 * 24 * 60  # 60 days, rotated on every use
 CODE_TTL = 5 * 60
@@ -58,13 +60,6 @@ def redirect_allowed(uri: str) -> bool:
 
 
 # ---------------------------------------------------------------- passwords
-
-
-def hash_password(password: str) -> str:
-    salt = secrets.token_bytes(16)
-    n, r, p = 2**15, 8, 1
-    dk = hashlib.scrypt(password.encode(), salt=salt, n=n, r=r, p=p, maxmem=64 * 1024 * 1024)
-    return f"scrypt${n}${r}${p}${salt.hex()}${dk.hex()}"
 
 
 def check_password(password: str, stored: str) -> bool:

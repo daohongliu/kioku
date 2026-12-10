@@ -1,3 +1,6 @@
+import gc
+import os
+
 import bcrypt
 import pytest
 from fastapi.testclient import TestClient
@@ -5,6 +8,7 @@ from fastapi.testclient import TestClient
 from kioku import auth
 from kioku.app import create_app
 from kioku.store import Store, set_store
+from kioku.sync.devices import Devices
 
 PASSWORD = "correct horse battery staple"
 
@@ -131,3 +135,24 @@ def test_off_without_a_password(tmp_path, monkeypatch):
         assert c.get("/api/decks").status_code == 200
         assert c.get("/api/auth/status").json() == {"enabled": False}
     set_store(None)
+
+
+def test_session_and_device_lookups_leave_no_files_open(tmp_path):
+    # A dropped SQLite connection keeps its file open until the cycle
+    # collector runs. Before each query closed its own, a busy sync
+    # server ran out of file descriptors this way.
+    sessions = auth.Sessions(tmp_path / "auth.db")
+    devices = Devices(tmp_path / "auth.db")
+    token = sessions.create(remember=True, user_agent="test")
+    key = devices.sign_in("laptop", "", "", "test")
+    gc.collect()
+    gc.disable()
+    try:
+        before = len(os.listdir("/dev/fd"))
+        for _ in range(20):
+            assert sessions.get(token) is not None
+            assert devices.find(key) is not None
+        after = len(os.listdir("/dev/fd"))
+    finally:
+        gc.enable()
+    assert after == before
