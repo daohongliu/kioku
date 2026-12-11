@@ -948,7 +948,7 @@ tr:hover .row-menu-btn,
   display: grid;
   grid-template-columns: minmax(0, 1fr);
   grid-template-rows: auto minmax(0, 1fr) auto;
-  height: calc(100dvh - var(--topbar-full) - env(safe-area-inset-bottom, 0px));
+  height: calc(100dvh - var(--topbar-full));
   overflow: hidden;
 }
 
@@ -1042,6 +1042,9 @@ tr:hover .row-menu-btn,
 .review-bar {
   grid-row: 3;
   z-index: 10;
+  /* Under the iPhone's home indicator the bar's own background carries on
+     to the bottom of the screen, with the buttons above the indicator. */
+  padding-bottom: env(safe-area-inset-bottom, 0px);
   background: var(--surface);
   border-top: 1px solid var(--border);
 }
@@ -3455,9 +3458,10 @@ tr:hover .row-menu-btn,
 }
 
 /* The page runs under the status bar and the home indicator on an iPhone
-   (viewport-fit=cover in index.html): keep the content clear of the home
-   indicator, and of the notch when the phone is turned sideways. Elsewhere
-   these are zero. */
+   (viewport-fit=cover in index.html): keep the content clear of the notch
+   when the phone is turned sideways. Pages scroll under the home indicator,
+   with room to spare at their foot; the study screen's bar keeps clear of it
+   itself (.review-bar). Elsewhere these are zero. */
 body {
-  padding: 0 env(safe-area-inset-right, 0px) env(safe-area-inset-bottom, 0px) env(safe-area-inset-left, 0px);
+  padding: 0 env(safe-area-inset-right, 0px) 0 env(safe-area-inset-left, 0px);
 }
