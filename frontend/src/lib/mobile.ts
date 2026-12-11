@@ -24,10 +24,10 @@ export function chooseAnotherServer() {
 export function markMobileApp() {
   if (!isMobileApp) return;
   document.documentElement.classList.add("is-mobile-app");
-  // Let the page run under the status bar, so the top bar can sit behind it
-  // (styles/app.css, --safe-top), and keep it at the phone's width: iOS
-  // zooms in on a text field with small type, and the page then stays wider
-  // than the screen and scrolls sideways.
+  // Keep the page at the phone's width: iOS zooms in on a text field with
+  // small type, and the page then stays wider than the screen and scrolls
+  // sideways. (viewport-fit=cover is in index.html: WebKit only takes it
+  // from the page as loaded, not from a later change.)
   document
     .querySelector('meta[name="viewport"]')
     ?.setAttribute("content", "width=device-width, initial-scale=1, maximum-scale=1, viewport-fit=cover");
