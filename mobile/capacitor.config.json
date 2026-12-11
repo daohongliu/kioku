@@ -9,7 +9,7 @@
     "cleartext": true
   },
   "ios": {
-    "contentInset": "always",
+    "contentInset": "never",
     "scheme": "capacitor"
   },
   "android": {

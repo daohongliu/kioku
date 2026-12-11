@@ -51,6 +51,11 @@
   --shadow-lg: 0 2px 6px rgba(60, 45, 20, 0.07), 0 18px 48px rgba(60, 45, 20, 0.16);
   --ease: cubic-bezier(0.2, 0.7, 0.2, 1);
   --topbar: 56px;
+  /* The space taken by the phone's status bar, above the top bar. Zero
+     everywhere but the iPhone app, where the page runs under the status bar
+     (lib/mobile.ts) so that the top bar can sit behind it, as in other apps. */
+  --safe-top: env(safe-area-inset-top, 0px);
+  --topbar-full: calc(var(--topbar) + var(--safe-top));
   color-scheme: light;
 }
 
@@ -467,11 +472,11 @@ kbd {
   position: sticky;
   top: 0;
   z-index: 20;
-  height: var(--topbar);
+  height: var(--topbar-full);
   display: flex;
   align-items: center;
   gap: 24px;
-  padding: 0 20px;
+  padding: var(--safe-top) 20px 0;
   background: color-mix(in srgb, var(--bg) 90%, transparent);
   backdrop-filter: saturate(1.2) blur(10px);
   border-bottom: 1px solid var(--border);
@@ -556,7 +561,7 @@ kbd {
 }
 
 .page {
-  min-height: calc(100vh - var(--topbar));
+  min-height: calc(100vh - var(--topbar-full));
 }
 
 .container {
@@ -943,7 +948,7 @@ tr:hover .row-menu-btn,
   display: grid;
   grid-template-columns: minmax(0, 1fr);
   grid-template-rows: auto minmax(0, 1fr) auto;
-  height: calc(100dvh - var(--topbar));
+  height: calc(100dvh - var(--topbar-full));
   overflow: hidden;
 }
 
@@ -1143,7 +1148,7 @@ tr:hover .row-menu-btn,
 
 .info-drawer {
   position: fixed;
-  top: calc(var(--topbar) + 12px);
+  top: calc(var(--topbar-full) + 12px);
   right: 12px;
   bottom: 124px;
   width: 320px;
@@ -1335,7 +1340,7 @@ tr:hover .row-menu-btn,
 .browse {
   display: grid;
   grid-template-columns: 220px minmax(0, 1fr);
-  height: calc(100vh - var(--topbar));
+  height: calc(100vh - var(--topbar-full));
 }
 
 .browse.has-editor {
@@ -1930,7 +1935,7 @@ tr:hover .row-menu-btn,
   }
   .editor-pane {
     position: fixed;
-    top: var(--topbar);
+    top: var(--topbar-full);
     right: 0;
     bottom: 0;
     width: min(440px, 100%);
@@ -3406,7 +3411,7 @@ tr:hover .row-menu-btn,
   }
   .sync-panel {
     position: fixed;
-    top: calc(var(--topbar) + 6px);
+    top: calc(var(--topbar-full) + 6px);
     left: 12px;
     right: 12px;
     width: auto;
@@ -3447,4 +3452,15 @@ tr:hover .row-menu-btn,
 
 .is-mobile-app :is(.topbar, button, .btn) {
   -webkit-touch-callout: none;
+}
+
+/* The app's web view runs under the status bar and the home indicator
+   (lib/mobile.ts): keep the content clear of the home indicator, and of the
+   notch when the phone is turned sideways. */
+.is-mobile-app body {
+  padding: 0 env(safe-area-inset-right, 0px) env(safe-area-inset-bottom, 0px) env(safe-area-inset-left, 0px);
+}
+
+.is-mobile-app .review {
+  height: calc(100dvh - var(--topbar-full) - env(safe-area-inset-bottom, 0px));
 }

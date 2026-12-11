@@ -55,12 +55,11 @@ body {
 main {
   max-width: 420px;
   margin: 0 auto;
-  /* The web view already keeps the page clear of the status bar and the
-     home indicator (contentInset "always" in capacitor.config.json), so no
-     safe-area padding here: adding it too pushed everything down twice. Kept
-     near the top so the address field stays above the keyboard and the page
-     doesn't have to scroll when it opens. */
-  padding: 6vh 24px 32px;
+  /* The web view runs under the status bar and the home indicator
+     (contentInset "never" in capacitor.config.json), so the page keeps clear
+     of them itself. Kept near the top so the address field stays above the
+     keyboard and the page doesn't have to scroll when it opens. */
+  padding: calc(env(safe-area-inset-top) + 6vh) 24px calc(env(safe-area-inset-bottom) + 32px);
 }
 
 .mark {
