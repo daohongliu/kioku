@@ -51,9 +51,9 @@
   --shadow-lg: 0 2px 6px rgba(60, 45, 20, 0.07), 0 18px 48px rgba(60, 45, 20, 0.16);
   --ease: cubic-bezier(0.2, 0.7, 0.2, 1);
   --topbar: 56px;
-  /* The space taken by the phone's status bar, above the top bar. Zero
-     everywhere but the iPhone app, where the page runs under the status bar
-     (lib/mobile.ts) so that the top bar can sit behind it, as in other apps. */
+  /* The space taken by the phone's status bar, above the top bar. Zero but
+     where the page runs under the status bar, as in the iPhone app, so that
+     the top bar can sit behind it. */
   --safe-top: env(safe-area-inset-top, 0px);
   --topbar-full: calc(var(--topbar) + var(--safe-top));
   color-scheme: light;
@@ -591,7 +591,7 @@ kbd {
 @media (max-width: 760px) {
   .topbar {
     gap: 8px;
-    padding: 0 12px;
+    padding: var(--safe-top) 12px 0;
   }
   .brand span,
   .palette-trigger {
@@ -948,7 +948,7 @@ tr:hover .row-menu-btn,
   display: grid;
   grid-template-columns: minmax(0, 1fr);
   grid-template-rows: auto minmax(0, 1fr) auto;
-  height: calc(100dvh - var(--topbar-full));
+  height: calc(100dvh - var(--topbar-full) - env(safe-area-inset-bottom, 0px));
   overflow: hidden;
 }
 
@@ -3454,13 +3454,10 @@ tr:hover .row-menu-btn,
   -webkit-touch-callout: none;
 }
 
-/* The app's web view runs under the status bar and the home indicator
-   (lib/mobile.ts): keep the content clear of the home indicator, and of the
-   notch when the phone is turned sideways. */
-.is-mobile-app body {
+/* The page runs under the status bar and the home indicator on an iPhone
+   (viewport-fit=cover in index.html): keep the content clear of the home
+   indicator, and of the notch when the phone is turned sideways. Elsewhere
+   these are zero. */
+body {
   padding: 0 env(safe-area-inset-right, 0px) env(safe-area-inset-bottom, 0px) env(safe-area-inset-left, 0px);
-}
-
-.is-mobile-app .review {
-  height: calc(100dvh - var(--topbar-full) - env(safe-area-inset-bottom, 0px));
 }
