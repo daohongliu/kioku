@@ -46,8 +46,32 @@ public class KiokuShellPlugin: CAPPlugin, CAPBridgedPlugin {
 /// The app's web view: Capacitor's, with the plugin above and swiping back
 /// and forward through the pages, as in Safari.
 class KiokuViewController: CAPBridgeViewController {
+    /// The page background (`--bg`) in the light and dark themes.
+    private static let paper = UIColor { traits in
+        traits.userInterfaceStyle == .dark
+            ? UIColor(red: 0x1c / 255, green: 0x1b / 255, blue: 0x18 / 255, alpha: 1)
+            : UIColor(red: 0xf7 / 255, green: 0xf4 / 255, blue: 0xee / 255, alpha: 1)
+    }
+
     override func capacitorDidLoad() {
         bridge?.registerPluginInstance(KiokuShellPlugin())
-        webView?.allowsBackForwardNavigationGestures = true
+        guard let webView = webView else { return }
+        webView.allowsBackForwardNavigationGestures = true
+
+        // Behind the page (while it loads, or when it is pulled past its
+        // edges), show the paper colour of the phone's light or dark mode
+        // rather than always the light one.
+        view.backgroundColor = Self.paper
+        webView.backgroundColor = Self.paper
+        webView.scrollView.backgroundColor = Self.paper
+
+        // The page draws its own top bar under the status bar. From iOS 26 a
+        // scroll view also lays a fading tint over that area, and over a web
+        // view the tint is mixed from the wrong colour: a grey band in dark
+        // mode. The top bar already keeps the status bar readable, so turn
+        // the tint off.
+        if #available(iOS 26.0, *) {
+            webView.scrollView.topEdgeEffect.isHidden = true
+        }
     }
 }

@@ -113,6 +113,9 @@ jobs:
           sleep 10
           mkdir -p screenshots
           xcrun simctl io "$device" screenshot screenshots/ios-first-launch.png
+          xcrun simctl ui "$device" appearance dark
+          sleep 3
+          xcrun simctl io "$device" screenshot screenshots/ios-first-launch-dark.png
 
       - uses: actions/upload-artifact@v6
         if: always()
